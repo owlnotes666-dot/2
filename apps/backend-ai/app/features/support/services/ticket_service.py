@@ -80,6 +80,9 @@ def list_support_tickets(
             page_size=page_size,
         )
 
+    except HTTPException:
+        raise
+
     except Exception:
         logger.exception("Failed to retrieve Support tickets.")
 
