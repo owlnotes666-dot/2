@@ -195,10 +195,12 @@ def update_support_ticket(
         # PostgreSQL raises P0001 for expected business-rule rejections
         # from SECURITY DEFINER RPCs. Translate the assignment validation
         # error into a client-facing 422 instead of an opaque 503.
-        error_message = (exc.args[0] if exc.args else {})
-        if isinstance(error_message, dict) and error_message.get("message") == (
-            "Assigned agent must be active and belong to the ticket team."
-        ):
+        error_message = getattr(exc, "message", None)
+        if not error_message and exc.args:
+            raw_error = exc.args[0]
+            if isinstance(raw_error, dict):
+                error_message = raw_error.get("message")
+        if error_message == "Assigned agent must be active and belong to the ticket team.":
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Assigned agent must be active and belong to the ticket team.",
