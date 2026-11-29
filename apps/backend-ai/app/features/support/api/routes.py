@@ -17,12 +17,14 @@ from app.features.support.schemas.ticket import (
     TicketListResponse,
     TicketResponse,
     TicketUpdateRequest,
+    TicketTransferRequest,
 )
 
 from app.features.support.services.ticket_service import (
     get_support_ticket_details,
     list_support_tickets,
     update_support_ticket,
+    transfer_support_ticket,
 )
 
 
@@ -104,6 +106,23 @@ def patch_support_ticket(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return update_support_ticket(
+        current_user,
+        ticket_id,
+        payload,
+    )
+
+
+
+@router.post(
+    "/tickets/{ticket_id}/transfer",
+    response_model=TicketResponse,
+)
+def post_support_ticket_transfer(
+    ticket_id: UUID,
+    payload: TicketTransferRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return transfer_support_ticket(
         current_user,
         ticket_id,
         payload,
