@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -15,11 +15,16 @@ from app.features.support.schemas.auth import (
 from app.features.support.schemas.ticket import (
     TicketDetailsResponse,
     TicketListResponse,
+    TicketResponse,
+    TicketUpdateRequest,
+    TicketTransferRequest,
 )
 
 from app.features.support.services.ticket_service import (
     get_support_ticket_details,
     list_support_tickets,
+    update_support_ticket,
+    transfer_support_ticket,
 )
 
 
@@ -64,6 +69,9 @@ def get_support_tickets(
     ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    my_tickets: bool = False,
+    sort_by: Literal["created_at", "updated_at", "ticket_number"] = "created_at",
+    sort_order: Literal["asc", "desc"] = "desc",
 ):
     return list_support_tickets(
         current_user,
@@ -74,6 +82,9 @@ def get_support_tickets(
         search=search,
         page=page,
         page_size=page_size,
+        my_tickets=my_tickets,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 
@@ -88,4 +99,37 @@ def get_support_ticket(
     return get_support_ticket_details(
         current_user,
         ticket_id,
+    )
+
+
+@router.patch(
+    "/tickets/{ticket_id}",
+    response_model=TicketResponse,
+)
+def patch_support_ticket(
+    ticket_id: UUID,
+    payload: TicketUpdateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return update_support_ticket(
+        current_user,
+        ticket_id,
+        payload,
+    )
+
+
+
+@router.post(
+    "/tickets/{ticket_id}/transfer",
+    response_model=TicketResponse,
+)
+def post_support_ticket_transfer(
+    ticket_id: UUID,
+    payload: TicketTransferRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return transfer_support_ticket(
+        current_user,
+        ticket_id,
+        payload,
     )

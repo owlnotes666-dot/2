@@ -2,6 +2,7 @@ import logging
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from postgrest.exceptions import APIError
 
 from app.core.supabase import get_supabase_user_client
 from app.core.dependencies.support_auth import SupportUser
@@ -14,6 +15,8 @@ from app.features.support.schemas.ticket import (
     TicketDetailsResponse,
     TicketListResponse,
     TicketResponse,
+    TicketUpdateRequest,
+    TicketTransferRequest,
 )
 
 
@@ -38,9 +41,20 @@ def list_support_tickets(
     search: str | None = None,
     page: int = 1,
     page_size: int = 20,
+    my_tickets: bool = False,
+    sort_by: str = "created_at",
+    sort_order: str = "desc",
 ) -> TicketListResponse:
     try:
         repository = _get_repository(current_user)
+
+        if my_tickets:
+            if assigned_agent_id is not None and assigned_agent_id != current_user.id:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="my_tickets cannot be combined with a different assigned_agent_id.",
+                )
+            assigned_agent_id = current_user.id
 
         response = repository.list_tickets(
             status=status_filter,
@@ -50,6 +64,8 @@ def list_support_tickets(
             search=search,
             page=page,
             page_size=page_size,
+            sort_by=sort_by,
+            sort_order=sort_order,
         )
 
         items = [
@@ -63,6 +79,9 @@ def list_support_tickets(
             page=page,
             page_size=page_size,
         )
+
+    except HTTPException:
+        raise
 
     except Exception:
         logger.exception("Failed to retrieve Support tickets.")
@@ -118,4 +137,161 @@ def get_support_ticket_details(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to retrieve ticket details at this time.",
+        ) from None
+
+
+def update_support_ticket(
+    current_user: SupportUser,
+    ticket_id: UUID,
+    payload: TicketUpdateRequest,
+) -> TicketResponse:
+    try:
+        repository = _get_repository(current_user)
+        current_ticket = repository.get_ticket(ticket_id)
+
+        if current_ticket is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found.",
+            )
+
+        fields = payload.model_dump(exclude_unset=True)
+
+        # PostgREST's JSON payload must contain serializable scalar values.
+        # Pydantic keeps UUID instances in model_dump(), so normalize them
+        # before passing the update dictionary to the Supabase client.
+        fields = {
+            key: str(value) if isinstance(value, UUID) else value
+            for key, value in fields.items()
+        }
+
+        category_id = fields.get("category_id")
+        if category_id is not None and not repository.category_exists(
+            category_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Invalid ticket category.",
+            )
+
+        # Agent validity and team membership are checked inside the
+        # SECURITY DEFINER assignment RPC, where RLS cannot hide valid rows.
+        # Assignment changes must go through the database RPC so that
+        # membership is revalidated and assignment history is written atomically.
+        assignment_requested = "assigned_agent_id" in fields
+        agent_id = fields.pop("assigned_agent_id", None)
+
+        if assignment_requested:
+            repository.assign_ticket_agent(
+                ticket_id,
+                UUID(agent_id) if agent_id is not None else None,
+            )
+
+        if fields:
+            updated = repository.update_ticket(ticket_id, fields)
+            if updated is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Ticket not found or you do not have permission to update it.",
+                )
+        else:
+            updated = repository.get_ticket(ticket_id)
+
+        if updated is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found or you do not have permission to update it.",
+            )
+
+        return TicketResponse.model_validate(updated)
+
+    except HTTPException:
+        raise
+
+    except APIError as exc:
+        # PostgreSQL raises P0001 for expected business-rule rejections
+        # from SECURITY DEFINER RPCs. Translate the assignment validation
+        # error into a client-facing 422 instead of an opaque 503.
+        error_message = getattr(exc, "message", None)
+        if not error_message and exc.args:
+            raw_error = exc.args[0]
+            if isinstance(raw_error, dict):
+                error_message = raw_error.get("message")
+        if error_message == "Assigned agent must be active and belong to the ticket team.":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Assigned agent must be active and belong to the ticket team.",
+            ) from None
+        logger.exception("Database error while updating Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to update ticket at this time.",
+        ) from None
+
+    except Exception:
+        logger.exception("Failed to update Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to update ticket at this time.",
+        ) from None
+
+
+
+def transfer_support_ticket(
+    current_user: SupportUser,
+    ticket_id: UUID,
+    payload: TicketTransferRequest,
+) -> TicketResponse:
+    try:
+        repository = _get_repository(current_user)
+        current_ticket = repository.get_ticket(ticket_id)
+
+        if current_ticket is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found.",
+            )
+
+        repository.transfer_ticket(
+            ticket_id,
+            payload.destination_team_id,
+            payload.reason.strip(),
+        )
+
+        updated = repository.get_ticket(ticket_id)
+        if updated is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found after transfer.",
+            )
+
+        return TicketResponse.model_validate(updated)
+
+    except HTTPException:
+        raise
+
+    except APIError as exc:
+        error_message = getattr(exc, "message", None)
+        error_code = getattr(exc, "code", None)
+        if not error_message and exc.args and isinstance(exc.args[0], dict):
+            error_message = exc.args[0].get("message")
+            error_code = exc.args[0].get("code")
+
+        if error_code == "P0001":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=error_message or "Ticket transfer was rejected.",
+            ) from None
+
+        logger.exception("Database error while transferring Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to transfer ticket at this time.",
+        ) from None
+
+    except Exception:
+        logger.exception("Failed to transfer Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to transfer ticket at this time.",
         ) from None
