@@ -156,32 +156,8 @@ def update_support_ticket(
                 detail="Invalid ticket category.",
             )
 
-        agent_id = fields.get("assigned_agent_id")
-        if agent_id is not None:
-            team = current_ticket.get("team") or {}
-            team_id = team.get("id")
-
-            if not team_id:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Ticket must belong to a team before agent assignment.",
-                )
-
-            if not repository.is_active_agent(agent_id):
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Assigned user must be an active support agent.",
-                )
-
-            if not repository.is_agent_member_of_team(
-                agent_id,
-                UUID(team_id),
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Agent must be a member of the ticket's team.",
-                )
-
+        # Agent validity and team membership are checked inside the
+        # SECURITY DEFINER assignment RPC, where RLS cannot hide valid rows.
         # Assignment changes must go through the database RPC so that
         # membership is revalidated and assignment history is written atomically.
         assignment_requested = "assigned_agent_id" in fields
