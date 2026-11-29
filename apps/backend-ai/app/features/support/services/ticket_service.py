@@ -2,6 +2,7 @@ import logging
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from postgrest.exceptions import APIError
 
 from app.core.supabase import get_supabase_user_client
 from app.core.dependencies.support_auth import SupportUser
@@ -189,6 +190,24 @@ def update_support_ticket(
 
     except HTTPException:
         raise
+
+    except APIError as exc:
+        # PostgreSQL raises P0001 for expected business-rule rejections
+        # from SECURITY DEFINER RPCs. Translate the assignment validation
+        # error into a client-facing 422 instead of an opaque 503.
+        error_message = (exc.args[0] if exc.args else {})
+        if isinstance(error_message, dict) and error_message.get("message") == (
+            "Assigned agent must be active and belong to the ticket team."
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Assigned agent must be active and belong to the ticket team.",
+            ) from None
+        logger.exception("Database error while updating Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to update ticket at this time.",
+        ) from None
 
     except Exception:
         logger.exception("Failed to update Support ticket.")
