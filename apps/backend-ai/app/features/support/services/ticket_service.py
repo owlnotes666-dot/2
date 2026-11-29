@@ -16,6 +16,7 @@ from app.features.support.schemas.ticket import (
     TicketListResponse,
     TicketResponse,
     TicketUpdateRequest,
+    TicketTransferRequest,
 )
 
 
@@ -216,4 +217,65 @@ def update_support_ticket(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to update ticket at this time.",
+        ) from None
+
+
+
+def transfer_support_ticket(
+    current_user: SupportUser,
+    ticket_id: UUID,
+    payload: TicketTransferRequest,
+) -> TicketResponse:
+    try:
+        repository = _get_repository(current_user)
+        current_ticket = repository.get_ticket(ticket_id)
+
+        if current_ticket is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found.",
+            )
+
+        repository.transfer_ticket(
+            ticket_id,
+            payload.destination_team_id,
+            payload.reason.strip(),
+        )
+
+        updated = repository.get_ticket(ticket_id)
+        if updated is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found after transfer.",
+            )
+
+        return TicketResponse.model_validate(updated)
+
+    except HTTPException:
+        raise
+
+    except APIError as exc:
+        error_message = getattr(exc, "message", None)
+        error_code = getattr(exc, "code", None)
+        if not error_message and exc.args and isinstance(exc.args[0], dict):
+            error_message = exc.args[0].get("message")
+            error_code = exc.args[0].get("code")
+
+        if error_code == "P0001":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=error_message or "Ticket transfer was rejected.",
+            ) from None
+
+        logger.exception("Database error while transferring Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to transfer ticket at this time.",
+        ) from None
+
+    except Exception:
+        logger.exception("Failed to transfer Support ticket.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to transfer ticket at this time.",
         ) from None
