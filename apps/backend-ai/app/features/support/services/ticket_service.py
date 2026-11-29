@@ -12,8 +12,10 @@ from app.features.support.repositories.ticket_repository import (
 )
 
 from app.features.support.schemas.ticket import (
+    AgentMessageCreateRequest,
     TicketDetailsResponse,
     TicketListResponse,
+    TicketMessageResponse,
     TicketResponse,
     TicketUpdateRequest,
     TicketTransferRequest,
@@ -137,6 +139,63 @@ def get_support_ticket_details(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to retrieve ticket details at this time.",
+        ) from None
+
+
+def send_agent_message(
+    current_user: SupportUser,
+    ticket_id: UUID,
+    payload: AgentMessageCreateRequest,
+    *,
+    is_internal: bool,
+) -> TicketMessageResponse:
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Message must contain non-whitespace characters.",
+        )
+
+    try:
+        repository = _get_repository(current_user)
+
+        # RLS-backed ticket lookup prevents agents from messaging tickets
+        # outside their assignment/team scope.
+        ticket = repository.get_ticket(ticket_id)
+        if ticket is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found.",
+            )
+
+        conversation = repository.get_conversation(ticket_id)
+        if conversation is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Conversation not found.",
+            )
+
+        message = repository.create_message(
+            conversation_id=UUID(conversation["id"]),
+            sender_profile_id=current_user.id,
+            content=content,
+            is_internal=is_internal,
+        )
+
+        if message is None:
+            raise RuntimeError("Message creation returned no data.")
+
+        return TicketMessageResponse.model_validate(message)
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Failed to send Support ticket message.")
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to send message at this time.",
         ) from None
 
 

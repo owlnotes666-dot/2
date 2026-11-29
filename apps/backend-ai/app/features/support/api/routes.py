@@ -1,20 +1,23 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.core.dependencies.support_auth import (
     SupportUser,
     get_current_support_user,
 )
+from app.core.rate_limit import limiter
 
 from app.features.support.schemas.auth import (
     SupportProfileResponse,
 )
 
 from app.features.support.schemas.ticket import (
+    AgentMessageCreateRequest,
     TicketDetailsResponse,
     TicketListResponse,
+    TicketMessageResponse,
     TicketResponse,
     TicketUpdateRequest,
     TicketTransferRequest,
@@ -23,6 +26,7 @@ from app.features.support.schemas.ticket import (
 from app.features.support.services.ticket_service import (
     get_support_ticket_details,
     list_support_tickets,
+    send_agent_message,
     update_support_ticket,
     transfer_support_ticket,
 )
@@ -102,6 +106,46 @@ def get_support_ticket(
     )
 
 
+@router.post(
+    "/tickets/{ticket_id}/messages",
+    response_model=TicketMessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("10/minute")
+def post_agent_message(
+    request: Request,
+    ticket_id: UUID,
+    payload: AgentMessageCreateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return send_agent_message(
+        current_user,
+        ticket_id,
+        payload,
+        is_internal=False,
+    )
+
+
+@router.post(
+    "/tickets/{ticket_id}/internal-notes",
+    response_model=TicketMessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("10/minute")
+def post_agent_internal_note(
+    request: Request,
+    ticket_id: UUID,
+    payload: AgentMessageCreateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return send_agent_message(
+        current_user,
+        ticket_id,
+        payload,
+        is_internal=True,
+    )
+
+
 @router.patch(
     "/tickets/{ticket_id}",
     response_model=TicketResponse,
@@ -116,7 +160,6 @@ def patch_support_ticket(
         ticket_id,
         payload,
     )
-
 
 
 @router.post(
