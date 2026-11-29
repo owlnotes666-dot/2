@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 TicketStatus = Literal[
@@ -38,6 +38,11 @@ class TicketUpdateRequest(BaseModel):
         if not self.model_fields_set:
             raise ValueError("At least one ticket field must be provided.")
         return self
+
+
+class TicketTransferRequest(BaseModel):
+    destination_team_id: UUID
+    reason: str = Field(min_length=3, max_length=500)
 
 
 class TicketCustomerResponse(BaseModel):
