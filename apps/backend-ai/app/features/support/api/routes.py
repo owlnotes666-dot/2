@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -69,6 +69,9 @@ def get_support_tickets(
     ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    my_tickets: bool = False,
+    sort_by: Literal["created_at", "updated_at", "ticket_number"] = "created_at",
+    sort_order: Literal["asc", "desc"] = "desc",
 ):
     return list_support_tickets(
         current_user,
@@ -79,6 +82,9 @@ def get_support_tickets(
         search=search,
         page=page,
         page_size=page_size,
+        my_tickets=my_tickets,
+        sort_by=sort_by,
+        sort_order=sort_order,
     )
 
 
