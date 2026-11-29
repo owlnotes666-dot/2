@@ -140,6 +140,21 @@ class TicketRepository:
             },
         ).execute()
 
+    def transfer_ticket(
+        self,
+        ticket_id: UUID,
+        destination_team_id: UUID,
+        reason: str,
+    ) -> None:
+        self.client.schema("support").rpc(
+            "transfer_ticket",
+            {
+                "p_ticket_id": str(ticket_id),
+                "p_destination_team_id": str(destination_team_id),
+                "p_reason": reason,
+            },
+        ).execute()
+
     def category_exists(self, category_id: UUID) -> bool:
         response = (
             self.client.schema("support")
