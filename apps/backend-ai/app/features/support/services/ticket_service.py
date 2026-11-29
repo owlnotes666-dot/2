@@ -41,9 +41,20 @@ def list_support_tickets(
     search: str | None = None,
     page: int = 1,
     page_size: int = 20,
+    my_tickets: bool = False,
+    sort_by: str = "created_at",
+    sort_order: str = "desc",
 ) -> TicketListResponse:
     try:
         repository = _get_repository(current_user)
+
+        if my_tickets:
+            if assigned_agent_id is not None and assigned_agent_id != current_user.id:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="my_tickets cannot be combined with a different assigned_agent_id.",
+                )
+            assigned_agent_id = current_user.id
 
         response = repository.list_tickets(
             status=status_filter,
@@ -53,6 +64,8 @@ def list_support_tickets(
             search=search,
             page=page,
             page_size=page_size,
+            sort_by=sort_by,
+            sort_order=sort_order,
         )
 
         items = [
