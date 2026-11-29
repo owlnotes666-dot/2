@@ -68,6 +68,10 @@ class TicketRepository:
                 team:teams!tickets_team_id_fkey(
                     id,
                     name
+                ),
+                category:ticket_categories!tickets_category_id_fkey(
+                    id,
+                    name
                 )
                 """,
                 count="exact",
