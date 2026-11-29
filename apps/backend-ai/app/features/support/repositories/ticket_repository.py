@@ -43,6 +43,8 @@ class TicketRepository:
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
+        sort_by: str = "created_at",
+        sort_order: str = "desc",
     ):
         query = (
             self.client.schema("support")
@@ -98,7 +100,7 @@ class TicketRepository:
 
         return (
             query
-            .order("created_at", desc=True)
+            .order(sort_by, desc=(sort_order == "desc"))
             .range(start, end)
             .execute()
         )
