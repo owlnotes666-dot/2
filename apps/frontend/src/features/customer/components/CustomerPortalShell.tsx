@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authService } from "@/features/auth/api/auth.service";
 import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
