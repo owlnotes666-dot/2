@@ -9,6 +9,16 @@ from app.core.dependencies.customer_auth import (
 )
 
 from app.core.rate_limit import limiter
+from app.features.notifications.schemas import (
+    NotificationListResponse,
+    NotificationReadAllResponse,
+    NotificationReadResponse,
+)
+from app.features.notifications.service import (
+    list_notifications,
+    mark_all_notifications_read,
+    mark_notification_read,
+)
 
 from app.features.support.schemas.knowledge import (
     PublicArticleListResponse,
@@ -156,3 +166,41 @@ def send_message(
         ticket_id,
         content=payload.content,
     )
+
+@router.get(
+    "/notifications",
+    response_model=NotificationListResponse,
+)
+def get_customer_notifications(
+    current_user: CustomerUser = Depends(get_current_customer),
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    unread_only: bool = False,
+):
+    return list_notifications(
+        current_user,
+        page=page,
+        page_size=page_size,
+        unread_only=unread_only,
+    )
+
+
+@router.post(
+    "/notifications/read-all",
+    response_model=NotificationReadAllResponse,
+)
+def post_mark_all_customer_notifications_read(
+    current_user: CustomerUser = Depends(get_current_customer),
+):
+    return mark_all_notifications_read(current_user)
+
+
+@router.patch(
+    "/notifications/{notification_id}/read",
+    response_model=NotificationReadResponse,
+)
+def patch_customer_notification_read(
+    notification_id: UUID,
+    current_user: CustomerUser = Depends(get_current_customer),
+):
+    return mark_notification_read(current_user, notification_id)
