@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authService } from "@/features/auth/api/auth.service";
 import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
+import { ThemeToggleButton } from "@/shared/components/ui/common/ThemeToggleButton";
+import { useCustomerPortalTheme } from "@/features/customer/components/CustomerPortalThemeProvider";
 
 const navItems = [
   { href: "/portal", label: "Overview" },
@@ -17,6 +19,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { isDark, toggleTheme } = useCustomerPortalTheme();
   const { data: profile, isPending: loading, isError, error } = useQuery({
     queryKey: customerQueryKeys.profile(),
     queryFn: customerService.getProfile,
@@ -45,6 +48,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
             <span><span className="block text-sm font-semibold">Support Center</span><span className="block text-xs text-gray-500">Customer portal</span></span>
           </Link>
           <div className="flex items-center gap-3">
+            <ThemeToggleButton isDark={isDark} onToggle={toggleTheme} />
             <span className="hidden text-sm text-gray-600 dark:text-gray-300 sm:block">{profile?.full_name}</span>
             <button onClick={signOut} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5">Sign out</button>
           </div>
