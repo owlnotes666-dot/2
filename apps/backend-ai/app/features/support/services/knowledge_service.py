@@ -115,6 +115,7 @@ def search_knowledge_articles(
 ) -> ArticleListResponse:
     return list_knowledge_articles(
         current_user,
+        status_filter="published",
         search=search,
         category=category,
         page=page,
