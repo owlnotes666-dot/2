@@ -18,7 +18,6 @@ class TeamResponse(BaseModel):
 
     id: UUID
     name: str
-    is_default_intake: bool
     members: list[TeamMemberResponse] = Field(default_factory=list)
 
 
