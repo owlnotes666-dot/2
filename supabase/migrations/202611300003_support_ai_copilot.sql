@@ -54,9 +54,9 @@ BEGIN
             USING ERRCODE = 'P0001';
     END IF;
 
-    DELETE FROM support.article_chunks
-    WHERE article_id = p_article_id;
-
+    -- Upsert active chunk positions. Old trailing positions are retained
+    -- without embeddings so they cannot participate in semantic retrieval;
+    -- this preserves the admin-only DELETE permission on article_chunks.
     INSERT INTO support.article_chunks (
         article_id,
         chunk_index,
@@ -70,7 +70,17 @@ BEGIN
         (item->>'embedding')::extensions.vector(1024)
     FROM jsonb_array_elements(p_chunks) AS item
     WHERE length(trim(item->>'content')) > 0
-      AND item ? 'embedding';
+      AND item ? 'embedding'
+    ON CONFLICT (article_id, chunk_index)
+    DO UPDATE SET
+        content = EXCLUDED.content,
+        embedding = EXCLUDED.embedding;
+
+    UPDATE support.article_chunks
+    SET content = '[superseded chunk]',
+        embedding = NULL
+    WHERE article_id = p_article_id
+      AND chunk_index >= jsonb_array_length(p_chunks);
 
     GET DIAGNOSTICS v_count = ROW_COUNT;
     RETURN v_count;
