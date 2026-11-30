@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { customerService, type CustomerTicketDetails, type CustomerMessage } from "@/features/customer/api/customer.service";
+import PortalLoading from "@/features/customer/components/PortalLoading";
 
 export default function CustomerTicketDetailsPage() {
   const params = useParams<{ ticketId: string }>();
@@ -34,7 +35,7 @@ export default function CustomerTicketDetailsPage() {
     finally { setSending(false); }
   };
 
-  if (loading) return <p className="py-16 text-center text-sm text-gray-500">Loading conversation…</p>;
+  if (loading) return <PortalLoading message="Opening your conversation" />;
   if (!ticket) return <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-gray-900"><p className="font-semibold">Ticket unavailable</p><p className="mt-2 text-sm text-gray-500">{error}</p><Link href="/portal/tickets" className="mt-4 inline-block text-sm font-semibold text-brand-600">Back to my tickets</Link></div>;
 
   return (

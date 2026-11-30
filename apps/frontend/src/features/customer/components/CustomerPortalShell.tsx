@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authService } from "@/features/auth/api/auth.service";
 import { customerService, type CustomerProfile } from "@/features/customer/api/customer.service";
+import PortalLoading from "@/features/customer/components/PortalLoading";
 
 const navItems = [
   { href: "/portal", label: "Overview" },
@@ -33,7 +34,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
     try { await authService.logout(); } finally { router.replace("/signin"); router.refresh(); }
   };
 
-  if (!ready) return <div className="flex min-h-screen items-center justify-center bg-gray-50 text-sm text-gray-500 dark:bg-gray-950">Loading your support portal…</div>;
+  if (!ready) return <PortalLoading fullScreen message="Opening your support space" />;
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">

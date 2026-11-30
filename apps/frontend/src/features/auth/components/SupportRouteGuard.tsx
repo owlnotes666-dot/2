@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api/client";
+import PortalLoading from "@/features/customer/components/PortalLoading";
 
 export default function SupportRouteGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -28,6 +29,6 @@ export default function SupportRouteGuard({ children }: { children: React.ReactN
     return () => { active = false; };
   }, [router]);
 
-  if (!ready) return <div className="flex min-h-[60vh] items-center justify-center text-sm text-gray-500">Checking your workspace…</div>;
+  if (!ready) return <PortalLoading fullScreen message="Preparing your workspace" />;
   return <>{children}</>;
 }
