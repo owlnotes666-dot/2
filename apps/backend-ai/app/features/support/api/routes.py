@@ -20,7 +20,7 @@ from app.features.support.schemas.team import (
     TeamResponse,
 )
 
-from app.features.support.schemas.ticket import (
+from app.features.support.schemas.knowledge import (\n    ArticleCreateRequest,\n    ArticleListResponse,\n    ArticleResponse,\n    ArticleStatusUpdateResponse,\n    ArticleUpdateRequest,\n)\n\nfrom app.features.support.services.knowledge_service import (\n    archive_knowledge_article,\n    create_knowledge_article,\n    get_knowledge_article,\n    list_knowledge_articles,\n    publish_knowledge_article,\n    search_knowledge_articles,\n    keep_knowledge_article_draft,\n    update_knowledge_article,\n)\n\nfrom app.features.support.schemas.ticket import (
     AgentMessageCreateRequest,
     TicketDetailsResponse,
     TicketListResponse,
@@ -111,6 +111,121 @@ def delete_support_team_member(
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return remove_support_team_member(current_user, team_id, agent_id)
+
+
+
+@router.get(
+    "/knowledge/articles",
+    response_model=ArticleListResponse,
+)
+def get_knowledge_articles(
+    current_user: SupportUser = Depends(get_current_support_user),
+    status_filter: Literal["draft", "published", "archived"] | None = Query(default=None, alias="status"),
+    category: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    search: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    sort_by: Literal["created_at", "updated_at", "title"] = "updated_at",
+    sort_order: Literal["asc", "desc"] = "desc",
+):
+    return list_knowledge_articles(
+        current_user,
+        status_filter=status_filter,
+        category=category,
+        search=search,
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+
+
+@router.get(
+    "/knowledge/search",
+    response_model=ArticleListResponse,
+)
+def search_knowledge(
+    current_user: SupportUser = Depends(get_current_support_user),
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    category: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return search_knowledge_articles(
+        current_user,
+        search=q,
+        category=category,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post(
+    "/knowledge/articles",
+    response_model=ArticleResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def post_knowledge_article(
+    payload: ArticleCreateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return create_knowledge_article(current_user, payload)
+
+
+@router.get(
+    "/knowledge/articles/{article_id}",
+    response_model=ArticleResponse,
+)
+def get_knowledge_article_details(
+    article_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_knowledge_article(current_user, article_id)
+
+
+@router.patch(
+    "/knowledge/articles/{article_id}",
+    response_model=ArticleResponse,
+)
+def patch_knowledge_article(
+    article_id: UUID,
+    payload: ArticleUpdateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return update_knowledge_article(current_user, article_id, payload)
+
+
+@router.post(
+    "/knowledge/articles/{article_id}/publish",
+    response_model=ArticleStatusUpdateResponse,
+)
+def post_publish_knowledge_article(
+    article_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return publish_knowledge_article(current_user, article_id)
+
+
+@router.post(
+    "/knowledge/articles/{article_id}/archive",
+    response_model=ArticleStatusUpdateResponse,
+)
+def post_archive_knowledge_article(
+    article_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return archive_knowledge_article(current_user, article_id)
+
+
+@router.post(
+    "/knowledge/articles/{article_id}/draft",
+    response_model=ArticleStatusUpdateResponse,
+)
+def post_keep_knowledge_article_draft(
+    article_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return keep_knowledge_article_draft(current_user, article_id)
 
 
 @router.get(
