@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authService } from "@/features/auth/api/auth.service";
 import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
@@ -16,6 +16,7 @@ const navItems = [
 export default function CustomerPortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: profile, isPending: loading, isError, error } = useQuery({
     queryKey: customerQueryKeys.profile(),
     queryFn: customerService.getProfile,
@@ -30,7 +31,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
   }, [isError, error, router]);
 
   const signOut = async () => {
-    try { await authService.logout(); } finally { router.replace("/signin"); router.refresh(); }
+    try { await authService.logout(); } finally { queryClient.clear(); router.replace("/signin"); router.refresh(); }
   };
 
   if (loading) return <PortalLoading fullScreen message="Opening your support space" />;
