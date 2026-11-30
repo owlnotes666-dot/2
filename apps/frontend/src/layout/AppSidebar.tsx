@@ -6,7 +6,7 @@ import { useSidebar } from "@/context/SidebarContext";
 
 const navigation = [
   { label: "Dashboard", href: "/", icon: "grid", available: true },
-  { label: "Inbox", href: "/inbox", icon: "inbox", available: false },
+  { label: "Inbox", href: "/inbox", icon: "inbox", available: true },
   { label: "Knowledge Base", href: "/knowledge", icon: "book", available: false },
   { label: "Team Management", href: "/teams", icon: "users", available: false },
   { label: "Settings", href: "/settings", icon: "settings", available: false },
