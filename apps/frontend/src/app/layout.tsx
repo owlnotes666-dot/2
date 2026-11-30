@@ -1,9 +1,15 @@
 import { Vazirmatn } from "next/font/google";
+import type { Metadata } from "next";
 
 import "./globals.css";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import QueryProvider from "@/shared/providers/query-provider";
+
+export const metadata: Metadata = {
+  title: { default: "Support Center", template: "%s | Support Center" },
+  description: "Customer support workspace and help center.",
+};
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
