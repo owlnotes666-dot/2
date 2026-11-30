@@ -6,12 +6,15 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from app.core.dependencies.support_auth import (
     SupportUser,
     get_current_support_user,
+    get_current_support_admin,
 )
 from app.core.rate_limit import limiter
 
 from app.features.support.schemas.auth import (
     SupportProfileResponse,
 )
+
+from app.features.support.schemas.team import TeamMemberCreateRequest, TeamListResponse, TeamResponse
 
 from app.features.support.schemas.ticket import (
     AgentMessageCreateRequest,
@@ -21,6 +24,13 @@ from app.features.support.schemas.ticket import (
     TicketResponse,
     TicketUpdateRequest,
     TicketTransferRequest,
+)
+
+from app.features.support.services.team_service import (
+    add_support_team_member,
+    get_support_team,
+    list_support_teams,
+    remove_support_team_member,
 )
 
 from app.features.support.services.ticket_service import (
@@ -52,6 +62,51 @@ def get_support_profile(
         role=current_user.role,
         is_active=current_user.is_active,
     )
+
+
+@router.get(
+    "/teams",
+    response_model=TeamListResponse,
+)
+def get_support_teams(
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return list_support_teams(current_user)
+
+
+@router.get(
+    "/teams/{team_id}",
+    response_model=TeamResponse,
+)
+def get_support_team_details(
+    team_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_support_team(current_user, team_id)
+
+
+@router.post(
+    "/teams/{team_id}/members",
+    response_model=TeamResponse,
+)
+def post_support_team_member(
+    team_id: UUID,
+    payload: TeamMemberCreateRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return add_support_team_member(current_user, team_id, payload.profile_id)
+
+
+@router.delete(
+    "/teams/{team_id}/members/{agent_id}",
+    response_model=TeamResponse,
+)
+def delete_support_team_member(
+    team_id: UUID,
+    agent_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return remove_support_team_member(current_user, team_id, agent_id)
 
 
 @router.get(
