@@ -2,37 +2,44 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { customerService, type CustomerTicketDetails, type CustomerMessage } from "@/features/customer/api/customer.service";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
 
 export default function CustomerTicketDetailsPage() {
   const params = useParams<{ ticketId: string }>();
   const ticketId = params.ticketId;
-  const [ticket, setTicket] = useState<CustomerTicketDetails | null>(null);
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-
-  const loadTicket = useCallback(async () => {
-    try { const result = await customerService.getTicket(ticketId); setTicket(result); }
-    catch { setError("Ticket not found or unavailable."); }
-    finally { setLoading(false); }
-  }, [ticketId]);
-
-  useEffect(() => { loadTicket(); }, [loadTicket]);
+  const { data: ticket, isPending: loading } = useQuery({
+    queryKey: customerQueryKeys.ticket(ticketId),
+    queryFn: () => customerService.getTicket(ticketId),
+    enabled: Boolean(ticketId),
+    staleTime: 60 * 1000,
+  });
+  const sendMutation = useMutation({
+    mutationFn: (content: string) => customerService.sendMessage(ticketId, content),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: customerQueryKeys.ticket(ticketId) }),
+        queryClient.invalidateQueries({ queryKey: customerQueryKeys.tickets() }),
+      ]);
+      setMessage("");
+    },
+  });
+  const sending = sendMutation.isPending;
 
   const send = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!message.trim()) return;
-    setSending(true); setError("");
+    setError("");
     try {
-      const created: CustomerMessage = await customerService.sendMessage(ticketId, message.trim());
-      setTicket((current) => current ? { ...current, messages: [...current.messages, created] } : current);
-      setMessage("");
-    } catch (e: any) { setError(e?.message || "Unable to send your reply. Please try again."); }
-    finally { setSending(false); }
+      await sendMutation.mutateAsync(message.trim());
+    } catch (e: any) {
+      setError(e?.message || "Unable to send your reply. Please try again.");
+    }
   };
 
   if (loading) return <PortalLoading message="Opening your conversation" />;
