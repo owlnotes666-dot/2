@@ -20,7 +20,26 @@ from app.features.support.schemas.team import (
     TeamResponse,
 )
 
-from app.features.support.schemas.knowledge import (\n    ArticleCreateRequest,\n    ArticleListResponse,\n    ArticleResponse,\n    ArticleStatusUpdateResponse,\n    ArticleUpdateRequest,\n)\n\nfrom app.features.support.services.knowledge_service import (\n    archive_knowledge_article,\n    create_knowledge_article,\n    get_knowledge_article,\n    list_knowledge_articles,\n    publish_knowledge_article,\n    search_knowledge_articles,\n    keep_knowledge_article_draft,\n    update_knowledge_article,\n)\n\nfrom app.features.support.schemas.ticket import (
+from app.features.support.schemas.knowledge import (
+    ArticleCreateRequest,
+    ArticleListResponse,
+    ArticleResponse,
+    ArticleStatusUpdateResponse,
+    ArticleUpdateRequest,
+)
+
+from app.features.support.services.knowledge_service import (
+    archive_knowledge_article,
+    create_knowledge_article,
+    get_knowledge_article,
+    list_knowledge_articles,
+    publish_knowledge_article,
+    search_knowledge_articles,
+    keep_knowledge_article_draft,
+    update_knowledge_article,
+)
+
+from app.features.support.schemas.ticket import (
     AgentMessageCreateRequest,
     TicketDetailsResponse,
     TicketListResponse,
