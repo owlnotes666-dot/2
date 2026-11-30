@@ -11,7 +11,7 @@ class TeamRepository:
         response = (
             self.client.schema("support")
             .table("teams")
-            .select("id, name, is_default_intake, created_at")
+            .select("id, name")
             .order("name")
             .execute()
         )
@@ -21,7 +21,7 @@ class TeamRepository:
         response = (
             self.client.schema("support")
             .table("teams")
-            .select("id, name, is_default_intake, created_at")
+            .select("id, name")
             .eq("id", str(team_id))
             .limit(1)
             .execute()
