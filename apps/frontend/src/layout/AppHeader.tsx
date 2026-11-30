@@ -46,6 +46,9 @@ export default function AppHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <button type="button" disabled aria-label="Notifications coming soon" title="Notifications coming soon" className="relative flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-xl text-gray-400 dark:text-gray-500">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+          </button>
           <ThemeToggleButton />
           <span className="hidden h-8 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
           <UserDropdown />
