@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 import { useSidebar } from "../context/SidebarContext";
@@ -9,12 +8,9 @@ import {
   ChevronDownIcon,
   GridIcon,
   HorizontaLDots,
-  BotIcon,
-  MedicalHistoryIcon,
-  StaffIcon,
-  DoctorsIcon,
+  DocsIcon,
+  UserCircleIcon,
 } from "../icons/index";
-import AnimatedMedicalSymbolIcon from "@/shared/components/ui/logo/AnimatedMedicalSymbolIcon";
 
 
 type NavItem = {
@@ -25,42 +21,12 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    subItems: [
-      { name: "Overview", path: "/", pro: false },
-      { name: "Patients", path: "/patients", pro: false },
-      { name: "Appointments", path: "/appointments", pro: false },
-    ],
-  },
-  {
-    icon: <DoctorsIcon />,
-    name: "Doctors",
-    path: "/doctors",
-  },
-  {
-    name: "Medical Records",
-    icon: <MedicalHistoryIcon />,
-    path: "/medical-records",
-  },
-  {
-    name: "AI & Analytics",
-    icon: <BotIcon />,
-    subItems: [
-      { name: "AI Assistant", path: "/ai-assistant", new: true },
-      { name: "Knowledge Base", path: "/knowledge-base" },
-      { name: "Analytics", path: "/analytics" },
-    ],
-  },
+  { icon: <GridIcon />, name: "Dashboard", path: "/" },
+  { icon: <DocsIcon />, name: "Knowledge Base", path: "/knowledge-base" },
 ];
 
 const othersItems: NavItem[] = [
-  {
-    icon: <StaffIcon />,
-    name: "Staff",
-    path: "/staff",
-  },
+  { icon: <UserCircleIcon />, name: "Profile", path: "/profile" },
 ];
 
 const AppSidebar: React.FC = () => {
@@ -280,18 +246,10 @@ const AppSidebar: React.FC = () => {
           !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
         }`}
       >
-        <Link href="/">
-          {isExpanded || isHovered || isMobileOpen ? (
-            <>
-              <AnimatedMedicalSymbolIcon size={140} ambient={false} className="ml-14"  />
-            </>
-          ) : (
-            <Image
-              src="/images/logo/logo-icon.svg"
-              alt="Logo"
-              width={82}
-              height={82}
-            />
+        <Link href="/" className="flex items-center gap-3 px-2">
+          <GridIcon />
+          {(isExpanded || isHovered || isMobileOpen) && (
+            <span className="text-lg font-semibold text-gray-900 dark:text-white">Support Desk</span>
           )}
         </Link>
       </div>

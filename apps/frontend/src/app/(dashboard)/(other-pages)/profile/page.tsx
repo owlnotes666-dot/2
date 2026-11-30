@@ -4,7 +4,7 @@ import ProfilePageClient from "@/features/profile/components/ProfilePageClient";
 
 
 export const metadata: Metadata = {
-  title: "Profile | Medical Dashboard",
+  title: "Profile | AI Customer Support",
   description: "Profile",
 };
 
