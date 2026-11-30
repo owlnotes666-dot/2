@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { customerService, type CustomerProfile, type CustomerTicket } from "@/features/customer/api/customer.service";
+import { useQuery } from "@tanstack/react-query";
+import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
 
 function formatDate(value: string) {
@@ -13,17 +13,18 @@ function statusLabel(status: string) {
 }
 
 export default function CustomerDashboardPage() {
-  const [profile, setProfile] = useState<CustomerProfile | null>(null);
-  const [tickets, setTickets] = useState<CustomerTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    Promise.all([customerService.getProfile(), customerService.listTickets()])
-      .then(([customer, result]) => { setProfile(customer); setTickets(result.items); })
-      .catch(() => setError("We couldn't load your support overview. Please refresh and try again."))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: profile } = useQuery({
+    queryKey: customerQueryKeys.profile(),
+    queryFn: customerService.getProfile,
+    staleTime: 5 * 60 * 1000,
+  });
+  const { data: ticketResult, isPending: loading, isError } = useQuery({
+    queryKey: customerQueryKeys.ticketList(""),
+    queryFn: () => customerService.listTickets(),
+    staleTime: 60 * 1000,
+  });
+  const tickets = ticketResult?.items ?? [];
+  const error = isError ? "We couldn't load your support overview. Please refresh and try again." : "";
 
   const openCount = tickets.filter((ticket) => !["resolved", "closed"].includes(ticket.status)).length;
   const closedCount = tickets.length - openCount;
