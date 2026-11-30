@@ -48,7 +48,8 @@ BEGIN
             USING ERRCODE = 'P0001';
     END IF;
 
-    IF jsonb_typeof(p_chunks) <> 'array'
+    IF p_chunks IS NULL
+       OR jsonb_typeof(p_chunks) IS DISTINCT FROM 'array'
        OR jsonb_array_length(p_chunks) > 200 THEN
         RAISE EXCEPTION 'Invalid article chunk payload.'
             USING ERRCODE = 'P0001';
@@ -159,6 +160,8 @@ GRANT EXECUTE ON FUNCTION support.search_knowledge_chunks(extensions.vector, int
 
 -- Inserts are performed through the guarded RPC, not direct table writes.
 REVOKE INSERT ON TABLE support.ai_suggestions FROM authenticated;
+REVOKE INSERT (ticket_id, message_id, suggestion, status)
+    ON TABLE support.ai_suggestions FROM authenticated;
 
 CREATE OR REPLACE FUNCTION support.create_ai_suggestion(
     p_ticket_id uuid,
