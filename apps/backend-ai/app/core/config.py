@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     )
 
-    app_name: str = "Medical Dashboard AI"
+    app_name: str = "AI Customer Support"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
 
@@ -27,7 +27,6 @@ class Settings(BaseSettings):
     hf_token: SecretStr | None = None
     openrouter_api_key: SecretStr | None = None
     jina_api_key: SecretStr | None = None
-    tavily_api_key: SecretStr | None = None
     ai_provider: Literal["huggingface", "openrouter", "jina"] = "openrouter"
     ai_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
 

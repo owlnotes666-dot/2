@@ -1,5 +1,5 @@
 {
-  "name": "medical-dashboard-frontend",
+  "name": "ai-customer-support-frontend",
   "private": true,
   "scripts": {
     "dev": "next dev"

@@ -1,5 +1,4 @@
 import { Vazirmatn } from "next/font/google";
-import "flatpickr/dist/flatpickr.css";
 
 import "./globals.css";
 import { SidebarProvider } from "@/context/SidebarContext";
