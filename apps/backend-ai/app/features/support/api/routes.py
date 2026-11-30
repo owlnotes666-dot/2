@@ -146,7 +146,7 @@ def get_knowledge_articles(
 )
 def search_knowledge(
     current_user: SupportUser = Depends(get_current_support_user),
-    q: Annotated[str, Query(min_length=1, max_length=200)],
+    q: Annotated[str, Query(min_length=1, max_length=200)] = ...,
     category: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
