@@ -1,0 +1,29 @@
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TeamMemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str | None = None
+    role: Literal["agent"]
+    is_active: bool
+
+
+class TeamResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    members: list[TeamMemberResponse] = Field(default_factory=list)
+
+
+class TeamListResponse(BaseModel):
+    items: list[TeamResponse]
+
+
+class TeamMemberCreateRequest(BaseModel):
+    profile_id: UUID
