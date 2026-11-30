@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { authService } from "@/features/auth/api/auth.service";
-import { customerService, type CustomerProfile } from "@/features/customer/api/customer.service";
+import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
 
 const navItems = [
@@ -15,26 +15,24 @@ const navItems = [
 export default function CustomerPortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [profile, setProfile] = useState<CustomerProfile | null>(null);
-  const [ready, setReady] = useState(false);
+  const { data: profile, isPending: loading, isError, error } = useQuery({
+    queryKey: customerQueryKeys.profile(),
+    queryFn: customerService.getProfile,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
   useEffect(() => {
-    let active = true;
-    customerService.getProfile().then((value) => {
-      if (active) { setProfile(value); setReady(true); }
-    }).catch((error) => {
-      if (!active) return;
-      if (error?.status === 401) router.replace("/signin");
-      else router.replace("/");
-    });
-    return () => { active = false; };
-  }, [router]);
+    if (!isError) return;
+    if ((error as any)?.status === 401) router.replace("/signin");
+    else router.replace("/");
+  }, [isError, error, router]);
 
   const signOut = async () => {
     try { await authService.logout(); } finally { router.replace("/signin"); router.refresh(); }
   };
 
-  if (!ready) return <PortalLoading fullScreen message="Opening your support space" />;
+  if (loading) return <PortalLoading fullScreen message="Opening your support space" />;
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
