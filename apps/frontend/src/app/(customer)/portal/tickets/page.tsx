@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { customerService, type CustomerTicket, type CustomerTicketStatus } from "@/features/customer/api/customer.service";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { customerQueryKeys, customerService, type CustomerTicketStatus } from "@/features/customer/api/customer.service";
 import PortalLoading from "@/features/customer/components/PortalLoading";
 
 const statuses: { label: string; value: CustomerTicketStatus | "" }[] = [
@@ -11,20 +12,15 @@ const statuses: { label: string; value: CustomerTicketStatus | "" }[] = [
 const pretty = (value: string) => value.replace("_", " ");
 
 export default function MyTicketsPage() {
-  const [tickets, setTickets] = useState<CustomerTicket[]>([]);
   const [status, setStatus] = useState<CustomerTicketStatus | "">("");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setError("");
-    customerService.listTickets(status).then((result) => { if (active) setTickets(result.items); })
-      .catch(() => { if (active) setError("Unable to load your tickets. Please try again."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [status]);
+  const { data, isPending: loading, isError } = useQuery({
+    queryKey: customerQueryKeys.ticketList(status),
+    queryFn: () => customerService.listTickets(status),
+    staleTime: 60 * 1000,
+  });
+  const tickets = data?.items ?? [];
+  const error = isError ? "Unable to load your tickets. Please try again." : "";
 
   const filtered = useMemo(() => tickets.filter((ticket) => `#${ticket.ticket_number} ${ticket.subject}`.toLowerCase().includes(search.toLowerCase())), [tickets, search]);
 
