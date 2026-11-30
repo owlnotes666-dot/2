@@ -2,26 +2,32 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { customerService } from "@/features/customer/api/customer.service";
+import { customerQueryKeys, customerService } from "@/features/customer/api/customer.service";
 
 export default function CreateTicketPage() {
   const router = useRouter();
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const queryClient = useQueryClient();
+  const createMutation = useMutation({
+    mutationFn: ({ title, description }: { title: string; description: string }) => customerService.createTicket(title, description),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: customerQueryKeys.tickets() });
+    },
+  });
+  const submitting = createMutation.isPending;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError("");
     if (subject.trim().length < 3 || !message.trim()) { setError("Please enter a subject (at least 3 characters) and describe your issue."); return; }
-    setSubmitting(true);
     try {
-      const ticket = await customerService.createTicket(subject.trim(), message.trim());
+      const ticket = await createMutation.mutateAsync({ title: subject.trim(), description: message.trim() });
       router.replace(`/portal/tickets/${ticket.ticket_id}`);
     } catch (e: any) {
       setError(e?.message || "We couldn't create your ticket. Please try again.");
-      setSubmitting(false);
     }
   };
 
