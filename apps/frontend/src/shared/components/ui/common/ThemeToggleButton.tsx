@@ -2,16 +2,22 @@ import React from "react";
 
 import { useTheme } from "../../../../context/ThemeContext";
 
-export const ThemeToggleButton: React.FC = () => {
-  const { toggleTheme } = useTheme();
+type ThemeToggleButtonProps = { isDark?: boolean; onToggle?: () => void };
+
+export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({ isDark, onToggle }) => {
+  const { theme, toggleTheme } = useTheme();
+  const dark = isDark ?? theme === "dark";
+  const handleToggle = onToggle ?? toggleTheme;
 
   return (
     <button
-      onClick={toggleTheme}
+      onClick={handleToggle}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      title={dark ? "Switch to light theme" : "Switch to dark theme"}
       className="relative flex items-center justify-center text-gray-500 transition-colors bg-white border border-gray-200 rounded-full hover:text-dark-900 h-11 w-11 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
     >
       <svg
-        className="hidden dark:block"
+        className={dark ? "block" : "hidden"}
         width="20"
         height="20"
         viewBox="0 0 20 20"
@@ -26,7 +32,7 @@ export const ThemeToggleButton: React.FC = () => {
         />
       </svg>
       <svg
-        className="dark:hidden"
+        className={dark ? "hidden" : "block"}
         width="20"
         height="20"
         viewBox="0 0 20 20"
