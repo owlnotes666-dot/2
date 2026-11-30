@@ -107,4 +107,10 @@ export const inboxService = {
       { method: "POST", body: JSON.stringify({ content }) },
     );
   },
+  transferTicket(id: string, destination_team_id: string, reason: string) {
+    return apiRequest<Ticket>(`/support/tickets/${id}/transfer`, {
+      method: "POST",
+      body: JSON.stringify({ destination_team_id, reason }),
+    });
+  },
 };
