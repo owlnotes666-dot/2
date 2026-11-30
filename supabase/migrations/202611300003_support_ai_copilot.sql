@@ -68,7 +68,7 @@ BEGIN
         (item->>'chunk_index')::integer,
         item->>'content',
         (item->>'embedding')::extensions.vector(1024)
-    FROM jsonb_array_elements(p_chunks) AS item
+    FROM jsonb_array_elements(p_chunks) AS items(item)
     WHERE length(trim(item->>'content')) > 0
       AND item ? 'embedding'
     ON CONFLICT (article_id, chunk_index)
