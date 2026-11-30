@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_AI_API_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_AI_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
 
 export class ApiError extends Error {
   constructor(
