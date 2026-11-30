@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.core.dependencies.support_auth import (
     SupportUser,
-    get_current_support_user,
     get_current_support_admin,
+    get_current_support_user,
 )
 from app.core.rate_limit import limiter
 
@@ -14,7 +14,11 @@ from app.features.support.schemas.auth import (
     SupportProfileResponse,
 )
 
-from app.features.support.schemas.team import TeamMemberCreateRequest, TeamListResponse, TeamResponse
+from app.features.support.schemas.team import (
+    TeamListResponse,
+    TeamMemberCreateRequest,
+    TeamResponse,
+)
 
 from app.features.support.schemas.ticket import (
     AgentMessageCreateRequest,
