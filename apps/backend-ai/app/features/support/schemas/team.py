@@ -1,8 +1,7 @@
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TeamMemberResponse(BaseModel):
@@ -20,8 +19,7 @@ class TeamResponse(BaseModel):
     id: UUID
     name: str
     is_default_intake: bool
-    created_at: datetime
-    members: list[TeamMemberResponse] = []
+    members: list[TeamMemberResponse] = Field(default_factory=list)
 
 
 class TeamListResponse(BaseModel):
