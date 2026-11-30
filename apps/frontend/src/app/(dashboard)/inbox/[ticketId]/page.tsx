@@ -19,6 +19,8 @@ export default function TicketDetailsPage() {
   const [message, setMessage] = useState("");
   const [internal, setInternal] = useState(false);
   const [notice, setNotice] = useState("");
+  const [destinationTeamId, setDestinationTeamId] = useState("");
+  const [transferReason, setTransferReason] = useState("");
 
   const ticketQuery = useQuery({
     queryKey: ["support-ticket", ticketId],
@@ -26,6 +28,7 @@ export default function TicketDetailsPage() {
     enabled: Boolean(ticketId),
   });
   const ticket = ticketQuery.data;
+  const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
 
   const refresh = async () => {
     await Promise.all([
@@ -36,6 +39,15 @@ export default function TicketDetailsPage() {
   const updateMutation = useMutation({
     mutationFn: (fields: Partial<Pick<typeof ticket, "status" | "priority">>) => inboxService.updateTicket(ticketId, fields),
     onSuccess: refresh,
+    onError: (error) => setNotice((error as Error).message),
+  });
+  const transferMutation = useMutation({
+    mutationFn: () => inboxService.transferTicket(ticketId, destinationTeamId, transferReason.trim()),
+    onSuccess: async () => {
+      setNotice("Ticket transferred successfully.");
+      setTransferReason("");
+      await refresh();
+    },
     onError: (error) => setNotice((error as Error).message),
   });
   const sendMutation = useMutation({
@@ -78,6 +90,41 @@ export default function TicketDetailsPage() {
 
         <aside className="space-y-4">
           <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2><label className="mt-5 block text-xs font-medium text-gray-500">Status</label><select value={ticket.status} onChange={(e) => updateMutation.mutate({ status: e.target.value as TicketStatus })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{statuses.map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select><label className="mt-4 block text-xs font-medium text-gray-500">Priority</label><select value={ticket.priority} onChange={(e) => updateMutation.mutate({ priority: e.target.value as TicketPriority })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{priorities.map((value) => <option key={value} value={value}>{value}</option>)}</select><div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800"><p className="text-xs text-gray-500">Source</p><p className="mt-1 text-sm font-medium capitalize text-gray-800 dark:text-gray-200">{ticket.source}</p><p className="mt-4 text-xs text-gray-500">Created</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.created_at)}</p><p className="mt-4 text-xs text-gray-500">Last updated</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.updated_at)}</p></div></section>
+          <section className={`${panelClass} p-5`}>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Transfer ticket</h2>
+            <p className="mt-1 text-xs text-gray-500">Move this ticket to another support team.</p>
+            <label className="mt-4 block text-xs font-medium text-gray-500">Destination team</label>
+            <select
+              value={destinationTeamId}
+              onChange={(event) => setDestinationTeamId(event.target.value)}
+              className={`${selectClass} mt-2`}
+              disabled={transferMutation.isPending || teamsQuery.isPending}
+            >
+              <option value="">Select a team</option>
+              {(teamsQuery.data?.items ?? []).filter((team) => team.id !== ticket.team?.id).map((team) => (
+                <option key={team.id} value={team.id}>{team.name}</option>
+              ))}
+            </select>
+            <label className="mt-4 block text-xs font-medium text-gray-500">Reason</label>
+            <textarea
+              value={transferReason}
+              onChange={(event) => setTransferReason(event.target.value)}
+              rows={3}
+              minLength={3}
+              maxLength={500}
+              placeholder="Why is this ticket being transferred?"
+              className="mt-2 w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200"
+            />
+            <button
+              type="button"
+              onClick={() => transferMutation.mutate()}
+              disabled={!destinationTeamId || transferReason.trim().length < 3 || transferMutation.isPending}
+              className="mt-3 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {transferMutation.isPending ? "Transferring..." : "Transfer ticket"}
+            </button>
+            {teamsQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load teams: {(teamsQuery.error as Error).message}</p>}
+          </section>
           <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>{ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => <li key={entry.id} className="relative border-l border-gray-200 pl-4 dark:border-gray-700"><span className="absolute -left-1 top-1 h-2 w-2 rounded-full bg-brand-500" /><p className="text-xs font-medium text-gray-800 dark:text-gray-200">{entry.from_team?.name ?? "Intake"} → {entry.to_team?.name ?? "Team"}</p>{entry.reason && <p className="mt-1 text-xs text-gray-500">{entry.reason}</p>}<time className="mt-1 block text-[10px] text-gray-400">{dateLabel(entry.created_at)}</time></li>)}</ol> : <p className="mt-3 text-xs text-gray-500">No assignment changes recorded.</p>}</section>
         </aside>
       </div>
