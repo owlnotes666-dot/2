@@ -10,6 +10,15 @@ from app.core.dependencies.customer_auth import (
 
 from app.core.rate_limit import limiter
 
+from app.features.support.schemas.knowledge import (
+    PublicArticleListResponse,
+    PublicArticleResponse,
+)
+from app.features.support.services.knowledge_service import (
+    get_public_knowledge_article,
+    list_public_knowledge_articles,
+)
+
 from app.features.customer.schemas.customer import (
     CustomerMessageCreateRequest,
     CustomerMessageResponse,
@@ -43,6 +52,38 @@ def get_profile(
     current_user: CustomerUser = Depends(get_current_customer),
 ):
     return get_customer_profile(current_user)
+
+
+
+@router.get(
+    "/knowledge/articles",
+    response_model=PublicArticleListResponse,
+)
+def get_public_knowledge_articles(
+    current_user: CustomerUser = Depends(get_current_customer),
+    category: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    search: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return list_public_knowledge_articles(
+        current_user,
+        category=category,
+        search=search,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/knowledge/articles/{article_id}",
+    response_model=PublicArticleResponse,
+)
+def get_public_knowledge_article_details(
+    article_id: UUID,
+    current_user: CustomerUser = Depends(get_current_customer),
+):
+    return get_public_knowledge_article(current_user, article_id)
 
 
 @router.get(
