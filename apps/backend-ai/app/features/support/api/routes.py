@@ -39,6 +39,20 @@ from app.features.support.services.knowledge_service import (
     update_knowledge_article,
 )
 
+from app.features.support.schemas.copilot import (
+    ReplySuggestionGenerationResponse,
+    ReplySuggestionListResponse,
+    ReplySuggestionUpdateRequest,
+    ReplySuggestionResponse,
+    TicketAnalysisResponse,
+)
+from app.features.support.services.copilot_service import (
+    analyze_support_ticket,
+    generate_reply_suggestions,
+    list_reply_suggestions,
+    update_reply_suggestion,
+)
+
 from app.features.support.schemas.ticket import (
     AgentMessageCreateRequest,
     TicketDetailsResponse,
@@ -369,3 +383,53 @@ def post_support_ticket_transfer(
         ticket_id,
         payload,
     )
+
+
+
+@router.post(
+    "/tickets/{ticket_id}/ai-analysis",
+    response_model=TicketAnalysisResponse,
+)
+@limiter.limit("5/minute")
+async def post_ticket_ai_analysis(
+    request: Request,
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await analyze_support_ticket(current_user, ticket_id)
+
+
+@router.post(
+    "/tickets/{ticket_id}/reply-suggestions",
+    response_model=ReplySuggestionGenerationResponse,
+)
+@limiter.limit("5/minute")
+async def post_ticket_reply_suggestions(
+    request: Request,
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await generate_reply_suggestions(current_user, ticket_id)
+
+
+@router.get(
+    "/tickets/{ticket_id}/ai-suggestions",
+    response_model=ReplySuggestionListResponse,
+)
+def get_ticket_ai_suggestions(
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return list_reply_suggestions(current_user, ticket_id)
+
+
+@router.patch(
+    "/ai-suggestions/{suggestion_id}",
+    response_model=ReplySuggestionResponse,
+)
+def patch_ai_suggestion(
+    suggestion_id: UUID,
+    payload: ReplySuggestionUpdateRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return update_reply_suggestion(current_user, suggestion_id, payload)
