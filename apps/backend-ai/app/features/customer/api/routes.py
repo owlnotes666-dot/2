@@ -10,7 +10,16 @@ from app.core.dependencies.customer_auth import (
 
 from app.core.rate_limit import limiter
 
-from app.features.support.schemas.knowledge import (\n    PublicArticleListResponse,\n    PublicArticleResponse,\n)\nfrom app.features.support.services.knowledge_service import (\n    get_public_knowledge_article,\n    list_public_knowledge_articles,\n)\n\nfrom app.features.customer.schemas.customer import (
+from app.features.support.schemas.knowledge import (
+    PublicArticleListResponse,
+    PublicArticleResponse,
+)
+from app.features.support.services.knowledge_service import (
+    get_public_knowledge_article,
+    list_public_knowledge_articles,
+)
+
+from app.features.customer.schemas.customer import (
     CustomerMessageCreateRequest,
     CustomerMessageResponse,
     CustomerProfileResponse,
