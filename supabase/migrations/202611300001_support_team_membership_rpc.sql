@@ -71,6 +71,15 @@ BEGIN
             USING ERRCODE = 'P0001';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1
+        FROM support.teams AS team
+        WHERE team.id = p_team_id
+    ) THEN
+        RAISE EXCEPTION 'Team not found.'
+            USING ERRCODE = 'P0001';
+    END IF;
+
     DELETE FROM support.team_members
     WHERE team_id = p_team_id
       AND profile_id = p_profile_id;
