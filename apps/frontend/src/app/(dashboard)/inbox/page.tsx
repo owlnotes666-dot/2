@@ -45,6 +45,7 @@ export default function InboxPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
+  const profileQuery = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
   const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
   const filters = useMemo(() => ({
     view, status, priority, team_id: teamId || undefined, search, page, page_size: 15,
@@ -74,6 +75,8 @@ export default function InboxPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400">Customer conversations</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Inbox</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Review, prioritize, and respond to support tickets.</p>
+          {profileQuery.data && <p className="mt-1 text-xs text-gray-400">Signed in as {profileQuery.data.role} · {profileQuery.data.email}</p>}
+          {profileQuery.isError && <p role="alert" className="mt-1 text-xs text-red-500">Could not verify support profile: {(profileQuery.error as Error).message}</p>}
         </div>
         <div className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
           <span className="font-semibold text-gray-900 dark:text-white">{data?.total ?? "—"}</span> tickets
