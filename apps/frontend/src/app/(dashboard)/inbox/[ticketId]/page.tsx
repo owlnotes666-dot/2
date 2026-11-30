@@ -1,0 +1,86 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { useParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
+
+const statuses: TicketStatus[] = ["open", "in_progress", "pending", "resolved", "closed"];
+const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
+const selectClass = "h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
+const panelClass = "rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900";
+const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+
+export default function TicketDetailsPage() {
+  const params = useParams<{ ticketId: string }>();
+  const ticketId = params.ticketId;
+  const queryClient = useQueryClient();
+  const [message, setMessage] = useState("");
+  const [internal, setInternal] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const ticketQuery = useQuery({
+    queryKey: ["support-ticket", ticketId],
+    queryFn: () => inboxService.getTicket(ticketId),
+    enabled: Boolean(ticketId),
+  });
+  const ticket = ticketQuery.data;
+
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["support-ticket", ticketId] }),
+      queryClient.invalidateQueries({ queryKey: ["support-tickets"] }),
+    ]);
+  };
+  const updateMutation = useMutation({
+    mutationFn: (fields: Partial<Pick<typeof ticket, "status" | "priority">>) => inboxService.updateTicket(ticketId, fields),
+    onSuccess: refresh,
+    onError: (error) => setNotice((error as Error).message),
+  });
+  const sendMutation = useMutation({
+    mutationFn: () => inboxService.sendMessage(ticketId, message.trim(), internal),
+    onSuccess: async () => { setMessage(""); setNotice(internal ? "Internal note added." : "Reply sent."); await refresh(); },
+    onError: (error) => setNotice((error as Error).message),
+  });
+
+  const submitMessage = (event: FormEvent) => {
+    event.preventDefault();
+    if (message.trim()) sendMutation.mutate();
+  };
+
+  if (ticketQuery.isPending) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-gray-200 dark:bg-gray-800" /><div className="h-96 rounded-2xl bg-gray-100 dark:bg-gray-900" /></div>;
+  if (ticketQuery.isError || !ticket) return <div className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-gray-900"><h1 className="font-semibold text-gray-900 dark:text-white">Ticket unavailable</h1><p className="mt-2 text-sm text-gray-500">{(ticketQuery.error as Error)?.message ?? "This ticket could not be found or you do not have access."}</p><Link href="/inbox" className="mt-5 inline-flex rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white">Back to Inbox</Link></div>;
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><Link href="/inbox" className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">← Back to Inbox</Link><p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Ticket #{ticket.ticket_number}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{ticket.subject}</h1><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{ticket.customer.full_name} · {ticket.customer.email}</p></div>
+        <div className="flex flex-wrap gap-2"><span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.team?.name ?? "No team"}</span><span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.category?.name ?? "Uncategorized"}</span></div>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <section className={`${panelClass} flex min-h-[650px] flex-col`}>
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800"><div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Conversation</h2><p className="mt-1 text-xs text-gray-500">{ticket.messages.length} messages</p></div><span className="text-xs text-gray-400">Oldest first</span></div>
+          <div className="flex-1 space-y-4 p-4 sm:p-6">
+            {ticket.messages.map((item) => {
+              const isCustomer = item.sender_type === "customer";
+              return <div key={item.id} className={`flex ${isCustomer ? "justify-start" : "justify-end"}`}><article className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${item.is_internal ? "border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10" : isCustomer ? "bg-gray-100 dark:bg-gray-800" : "bg-brand-50 dark:bg-brand-500/10"}`}><div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.is_internal ? "Internal note" : isCustomer ? ticket.customer.full_name : item.sender_type === "system" ? "System" : "Support agent"}</span>{item.is_internal && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Private</span>}<time className="text-[10px] text-gray-400">{dateLabel(item.created_at)}</time></div><p className="whitespace-pre-wrap break-words text-sm leading-6 text-gray-700 dark:text-gray-200">{item.content}</p></article></div>;
+            })}
+            {!ticket.messages.length && <p className="py-12 text-center text-sm text-gray-500">No messages in this conversation yet.</p>}
+          </div>
+          <form onSubmit={submitMessage} className="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5">
+            <div className="mb-3 flex items-center justify-between"><div className="flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800"><button type="button" onClick={() => setInternal(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${!internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Reply</button><button type="button" onClick={() => setInternal(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Internal note</button></div><span className="text-xs text-gray-400">{internal ? "Only agents can see this" : "Visible to customer"}</span></div>
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Add a private note for your team..." : "Write a reply to the customer..."} className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200" />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-xs text-gray-500">{notice}</p><button type="submit" disabled={!message.trim() || sendMutation.isPending} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">{sendMutation.isPending ? "Sending..." : internal ? "Add internal note" : "Send reply"}</button></div>
+          </form>
+        </section>
+
+        <aside className="space-y-4">
+          <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2><label className="mt-5 block text-xs font-medium text-gray-500">Status</label><select value={ticket.status} onChange={(e) => updateMutation.mutate({ status: e.target.value as TicketStatus })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{statuses.map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select><label className="mt-4 block text-xs font-medium text-gray-500">Priority</label><select value={ticket.priority} onChange={(e) => updateMutation.mutate({ priority: e.target.value as TicketPriority })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{priorities.map((value) => <option key={value} value={value}>{value}</option>)}</select><div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800"><p className="text-xs text-gray-500">Source</p><p className="mt-1 text-sm font-medium capitalize text-gray-800 dark:text-gray-200">{ticket.source}</p><p className="mt-4 text-xs text-gray-500">Created</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.created_at)}</p><p className="mt-4 text-xs text-gray-500">Last updated</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.updated_at)}</p></div></section>
+          <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>{ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => <li key={entry.id} className="relative border-l border-gray-200 pl-4 dark:border-gray-700"><span className="absolute -left-1 top-1 h-2 w-2 rounded-full bg-brand-500" /><p className="text-xs font-medium text-gray-800 dark:text-gray-200">{entry.from_team?.name ?? "Intake"} → {entry.to_team?.name ?? "Team"}</p>{entry.reason && <p className="mt-1 text-xs text-gray-500">{entry.reason}</p>}<time className="mt-1 block text-[10px] text-gray-400">{dateLabel(entry.created_at)}</time></li>)}</ol> : <p className="mt-3 text-xs text-gray-500">No assignment changes recorded.</p>}</section>
+        </aside>
+      </div>
+    </div>
+  );
+}
