@@ -1,7 +1,7 @@
 import json
 import logging
 import re
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import HTTPException, status
 from postgrest.exceptions import APIError
@@ -82,7 +82,10 @@ async def _ensure_published_articles_indexed(current_user, knowledge_repo, copil
         if not articles:
             break
         for article in articles:
-            existing = copilot_repo.list_chunks(UUID(article["id"]))
+            existing = [
+                row for row in copilot_repo.list_chunks(UUID(article["id"]))
+                if row.get("embedding") is not None
+            ]
             expected = _split_text(
                 f"{article['title']}\nCategory: {article.get('category') or 'General'}\n{article['content']}"
             )
