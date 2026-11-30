@@ -30,7 +30,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
 
   useEffect(() => {
     if (!isError) return;
-    if ((error as any)?.status === 401) router.replace("/signin");
+    if ((error as { status?: number })?.status === 401) router.replace("/signin");
     else router.replace("/");
   }, [isError, error, router]);
 
