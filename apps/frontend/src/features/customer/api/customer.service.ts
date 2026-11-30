@@ -39,6 +39,15 @@ interface CreateTicketResponse {
   message_id: string;
 }
 
+export const customerQueryKeys = {
+  all: ["customer"] as const,
+  profile: () => [...customerQueryKeys.all, "profile"] as const,
+  tickets: () => [...customerQueryKeys.all, "tickets"] as const,
+  ticketList: (status: CustomerTicketStatus | "") =>
+    [...customerQueryKeys.tickets(), "list", status] as const,
+  ticket: (id: string) => [...customerQueryKeys.tickets(), "detail", id] as const,
+};
+
 export const customerService = {
   getProfile: () => apiRequest<CustomerProfile>("/customer/me"),
   listTickets: (status?: CustomerTicketStatus | "") => {
