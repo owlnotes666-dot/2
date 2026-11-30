@@ -9,6 +9,7 @@ import { customerQueryKeys, customerService } from "@/features/customer/api/cust
 import PortalLoading from "@/features/customer/components/PortalLoading";
 import { ThemeToggleButton } from "@/shared/components/ui/common/ThemeToggleButton";
 import { useCustomerPortalTheme } from "@/features/customer/components/CustomerPortalThemeProvider";
+import NotificationsBell from "@/features/notifications/components/NotificationsBell";
 
 const navItems = [
   { href: "/portal", label: "Overview" },
@@ -48,6 +49,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
             <span><span className="block text-sm font-semibold">Support Center</span><span className="block text-xs text-gray-500">Customer portal</span></span>
           </Link>
           <div className="flex items-center gap-3">
+            <NotificationsBell scope="customer" compact ticketHref={(id) => `/portal/tickets/${id}`} />
             <ThemeToggleButton isDark={isDark} onToggle={toggleTheme} />
             <span className="hidden text-sm text-gray-600 dark:text-gray-300 sm:block">{profile?.full_name}</span>
             <button onClick={signOut} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5">Sign out</button>
