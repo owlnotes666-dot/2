@@ -9,6 +9,16 @@ from app.core.dependencies.support_auth import (
     get_current_support_user,
 )
 from app.core.rate_limit import limiter
+from app.features.notifications.schemas import (
+    NotificationListResponse,
+    NotificationReadAllResponse,
+    NotificationReadResponse,
+)
+from app.features.notifications.service import (
+    list_notifications,
+    mark_all_notifications_read,
+    mark_notification_read,
+)
 
 from app.features.support.schemas.auth import (
     SupportProfileResponse,
@@ -433,3 +443,42 @@ def patch_ai_suggestion(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return update_reply_suggestion(current_user, suggestion_id, payload)
+
+
+@router.get(
+    "/notifications",
+    response_model=NotificationListResponse,
+)
+def get_support_notifications(
+    current_user: SupportUser = Depends(get_current_support_user),
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    unread_only: bool = False,
+):
+    return list_notifications(
+        current_user,
+        page=page,
+        page_size=page_size,
+        unread_only=unread_only,
+    )
+
+
+@router.post(
+    "/notifications/read-all",
+    response_model=NotificationReadAllResponse,
+)
+def post_mark_all_support_notifications_read(
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return mark_all_notifications_read(current_user)
+
+
+@router.patch(
+    "/notifications/{notification_id}/read",
+    response_model=NotificationReadResponse,
+)
+def patch_support_notification_read(
+    notification_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return mark_notification_read(current_user, notification_id)

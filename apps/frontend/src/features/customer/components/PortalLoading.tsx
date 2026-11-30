@@ -19,10 +19,6 @@ export default function PortalLoading({
     >
       <div className={`flex flex-col items-center text-center ${fullScreen ? "w-full max-w-sm rounded-3xl border border-gray-200/80 bg-white/90 px-8 py-10 shadow-xl shadow-gray-200/40 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90 dark:shadow-black/20" : "px-6"}`}>
         <div className="relative mb-5 flex h-16 w-16 items-center justify-center">
-          <span className="absolute inset-0 animate-ping rounded-2xl bg-brand-500/10 [animation-duration:2.2s]" />
-          <span className="absolute inset-0 rounded-2xl border border-brand-500/20" />
-          <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 text-lg font-bold text-white shadow-lg shadow-brand-700/25">S</span>
-          <span className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-white bg-emerald-400 dark:border-gray-900" />
         </div>
         <div className="mb-3 flex items-center gap-1.5" aria-hidden="true">
           <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-500 [animation-delay:-0.25s]" />
