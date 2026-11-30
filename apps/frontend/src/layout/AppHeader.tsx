@@ -34,24 +34,62 @@ export default function AppHeader() {
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
           >
             {isMobileOpen ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
             )}
           </button>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">{title}</p>
-            <p className="hidden text-xs text-gray-500 dark:text-gray-400 sm:block">Customer support workspace</p>
+            <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+              {title}
+            </p>
+            <p className="hidden text-xs text-gray-500 dark:text-gray-400 sm:block">
+              Customer support workspace
+            </p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-<<<<<<< HEAD
-=======
-          <button type="button" disabled aria-label="Notifications coming soon" title="Notifications coming soon" className="relative flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-xl text-gray-400 dark:text-gray-500">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+          <button
+            type="button"
+            disabled
+            aria-label="Notifications coming soon"
+            title="Notifications coming soon"
+            className="relative flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-xl text-gray-400 dark:text-gray-500"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
           </button>
->>>>>>> 9d86205bd0ae91ac6748b305cbb93997e3d75355
+
           <ThemeToggleButton />
           <span className="hidden h-8 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
           <UserDropdown />
