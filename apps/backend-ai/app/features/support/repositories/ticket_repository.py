@@ -213,6 +213,43 @@ class TicketRepository:
 
         return response.data[0] if response.data else None
 
+    def create_message(
+        self,
+        *,
+        conversation_id: UUID,
+        sender_profile_id: UUID,
+        content: str,
+        is_internal: bool,
+    ):
+        response = (
+            self.client.schema("support")
+            .table("messages")
+            .insert(
+                {
+                    "conversation_id": str(conversation_id),
+                    "sender_type": "agent",
+                    "sender_profile_id": str(sender_profile_id),
+                    "customer_id": None,
+                    "content": content,
+                    "is_internal": is_internal,
+                }
+            )
+            .select(
+                """
+                id,
+                sender_type,
+                sender_profile_id,
+                customer_id,
+                content,
+                is_internal,
+                created_at
+                """
+            )
+            .execute()
+        )
+
+        return response.data[0] if response.data else None
+
     def list_messages(self, conversation_id: UUID):
         response = (
             self.client.schema("support")

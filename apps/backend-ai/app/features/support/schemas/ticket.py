@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 TicketStatus = Literal[
@@ -43,6 +43,17 @@ class TicketUpdateRequest(BaseModel):
 class TicketTransferRequest(BaseModel):
     destination_team_id: UUID
     reason: str = Field(min_length=3, max_length=500)
+
+
+class AgentMessageCreateRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("content", mode="before")
+    @classmethod
+    def strip_content(cls, value: str) -> str:
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
 
 class TicketCustomerResponse(BaseModel):
