@@ -46,7 +46,6 @@ def list_support_tickets(
     my_tickets: bool = False,
     sort_by: str = "created_at",
     sort_order: str = "desc",
-    customer_id: UUID | None = None,
 ) -> TicketListResponse:
     try:
         repository = _get_repository(current_user)
