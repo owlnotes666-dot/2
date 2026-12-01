@@ -12,6 +12,7 @@ from postgrest.exceptions import APIError
 
 from app.core.config import settings
 from app.core.dependencies.support_auth import SupportUser
+from app.core.guardrails.pii_guardrails import inspect_pii
 from app.core.providers.base import ProviderMessage
 from app.core.providers.exceptions import ProviderError, ProviderConfigurationError
 from app.core.providers.factory import get_ai_provider
@@ -304,9 +305,12 @@ def _tavily_search(question: str) -> list[dict]:
     if not api_key or not question.strip():
         return []
 
+    # Redact common direct identifiers before sending a user-entered query externally.
+    # Ticket and conversation content is never passed to this function.
+    safe_question = inspect_pii(question.strip()).redacted_content
     payload = json.dumps({
         "api_key": api_key,
-        "query": question.strip()[:2000],
+        "query": safe_question[:2000],
         "search_depth": "advanced",
         "topic": "general",
         "max_results": 5,
