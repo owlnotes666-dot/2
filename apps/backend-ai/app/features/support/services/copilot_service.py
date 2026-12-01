@@ -396,7 +396,7 @@ async def answer_knowledge_question(
         # Only the standalone question is sent to public search. Ticket messages,
         # customer identifiers, and internal notes are deliberately excluded.
         web_sources = []
-        if (not kb_sources or max(source["similarity"] for source in kb_sources) < 0.60) and settings.tavily_api_key is not None and settings.tavily_api_key.get_secret_value().strip():
+        if (not kb_sources or max(source["similarity"] for source in kb_sources) < 0.45) and settings.tavily_api_key is not None and settings.tavily_api_key.get_secret_value().strip():
             web_sources = await asyncio.to_thread(_tavily_search, question)
 
         if not kb_sources and not web_sources:
