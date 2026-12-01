@@ -343,7 +343,10 @@ def _tavily_search(question: str) -> list[dict]:
         content = item.get("content")
         if not all(isinstance(value, str) and value.strip() for value in (url, title, content)):
             continue
-        parsed_url = urllib.parse.urlparse(url.strip())
+        try:
+            parsed_url = urllib.parse.urlparse(url.strip())
+        except ValueError:
+            continue
         if (
             parsed_url.scheme not in {"https", "http"}
             or not parsed_url.hostname
