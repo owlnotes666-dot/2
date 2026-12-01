@@ -1,11 +1,14 @@
 import { apiRequest } from "@/lib/api/client";
 
 export interface KnowledgeSource {
-  article_id: string;
+  source_type: "knowledge_base" | "web";
+  article_id: string | null;
   title: string;
   category: string | null;
   excerpt: string;
-  similarity: number;
+  similarity: number | null;
+  url: string | null;
+  domain: string | null;
 }
 
 export interface KnowledgeAnswer {
