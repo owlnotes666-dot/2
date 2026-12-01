@@ -9,6 +9,7 @@ from postgrest.exceptions import APIError
 
 from app.core.supabase import get_supabase_user_client
 from app.features.support.repositories.knowledge_repository import KnowledgeRepository
+from app.features.support.services.knowledge_indexing_service import index_published_article, backfill_published_articles
 from app.features.support.schemas.knowledge import (
     ArticleCreateRequest,
     ArticleListResponse,
@@ -177,7 +178,7 @@ def create_knowledge_article(current_user, payload: ArticleCreateRequest) -> Art
         ) from None
 
 
-def update_knowledge_article(
+async def update_knowledge_article(
     current_user,
     article_id: UUID,
     payload: ArticleUpdateRequest,
@@ -203,6 +204,10 @@ def update_knowledge_article(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only draft articles can be edited by agents. Admin access is required for published or archived articles.",
             )
+        if existing.get("status") == "published" and any(
+            key in fields for key in ("title", "content", "category")
+        ):
+            await index_published_article(current_user, article_id)
         return ArticleResponse.model_validate(updated)
     except HTTPException:
         raise
@@ -243,8 +248,10 @@ def _set_status(current_user, article_id: UUID, target_status: str):
         ) from None
 
 
-def publish_knowledge_article(current_user, article_id: UUID):
-    return _set_status(current_user, article_id, "published")
+async def publish_knowledge_article(current_user, article_id: UUID):
+    result = _set_status(current_user, article_id, "published")
+    await index_published_article(current_user, article_id)
+    return result
 
 
 def archive_knowledge_article(current_user, article_id: UUID):
@@ -309,3 +316,8 @@ def get_public_knowledge_article(current_user, article_id: UUID) -> PublicArticl
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to retrieve knowledge article.",
         ) from None
+
+
+
+async def reindex_published_knowledge_articles(current_user):
+    return await backfill_published_articles(current_user)

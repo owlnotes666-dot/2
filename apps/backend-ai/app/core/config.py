@@ -11,8 +11,6 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
-
-
     )
 
     app_name: str = "AI Customer Support"
@@ -27,6 +25,7 @@ class Settings(BaseSettings):
     hf_token: SecretStr | None = None
     openrouter_api_key: SecretStr | None = None
     jina_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
     ai_provider: Literal["huggingface", "openrouter", "jina"] = "openrouter"
     ai_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
