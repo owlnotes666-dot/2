@@ -86,17 +86,18 @@ def _tail_overlap(units: list[str], limit: int = CHUNK_OVERLAP) -> list[str]:
 
 
 def _split_section(heading: str | None, paragraphs: list[str]) -> list[str]:
+    prefix = heading.strip() if heading else ""
+    content_limit = max(1, CHUNK_SIZE - len(prefix) - (2 if prefix else 0))
     units: list[str] = []
     for paragraph in paragraphs:
-        if len(paragraph) <= CHUNK_SIZE:
+        if len(paragraph) <= content_limit:
             units.append(paragraph)
         else:
-            units.extend(_split_long_text(paragraph))
+            units.extend(_split_long_text(paragraph, content_limit))
 
     if not units:
         return []
 
-    prefix = heading.strip() if heading else ""
     chunks: list[str] = []
     current: list[str] = []
     current_length = len(prefix)
