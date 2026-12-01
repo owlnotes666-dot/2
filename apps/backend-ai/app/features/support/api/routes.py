@@ -265,7 +265,7 @@ async def patch_knowledge_article(
     payload: ArticleUpdateRequest,
     current_user: SupportUser = Depends(get_current_support_user),
 ):
-    return update_knowledge_article(current_user, article_id, payload)
+    return await update_knowledge_article(current_user, article_id, payload)
 
 
 @router.post(
@@ -276,7 +276,7 @@ async def post_publish_knowledge_article(
     article_id: UUID,
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
-    return publish_knowledge_article(current_user, article_id)
+    return await publish_knowledge_article(current_user, article_id)
 
 
 @router.post(
