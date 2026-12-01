@@ -67,11 +67,14 @@ class KnowledgeQuestionRequest(BaseModel):
 
 
 class KnowledgeSourceResponse(BaseModel):
-    article_id: UUID
+    source_type: Literal["knowledge_base", "web"] = "knowledge_base"
+    article_id: UUID | None = None
     title: str
     category: str | None = None
     excerpt: str = Field(min_length=1, max_length=1200)
-    similarity: float = Field(ge=0, le=1)
+    similarity: float | None = Field(default=None, ge=0, le=1)
+    url: str | None = None
+    domain: str | None = None
 
 
 class KnowledgeAnswerResponse(BaseModel):
