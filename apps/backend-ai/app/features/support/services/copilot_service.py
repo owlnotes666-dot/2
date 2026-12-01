@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from uuid import UUID
 
