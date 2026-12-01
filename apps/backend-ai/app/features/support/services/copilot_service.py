@@ -35,6 +35,15 @@ logger = logging.getLogger(__name__)
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 160
 MAX_CONTEXT_MESSAGES = 30
+TAVILY_FALLBACK_SIMILARITY_THRESHOLD = 0.45
+
+
+def _should_use_tavily(kb_sources: list[dict]) -> bool:
+    """Use public search only when internal KB retrieval has no strong match."""
+    if not kb_sources:
+        return True
+    best_similarity = max(float(source.get("similarity") or 0) for source in kb_sources)
+    return best_similarity < TAVILY_FALLBACK_SIMILARITY_THRESHOLD
 
 
 def _client(current_user: SupportUser):
@@ -396,7 +405,7 @@ async def answer_knowledge_question(
         # Only the standalone question is sent to public search. Ticket messages,
         # customer identifiers, and internal notes are deliberately excluded.
         web_sources = []
-        if (not kb_sources or max(source["similarity"] for source in kb_sources) < 0.45) and settings.tavily_api_key is not None and settings.tavily_api_key.get_secret_value().strip():
+        if _should_use_tavily(kb_sources) and settings.tavily_api_key is not None and settings.tavily_api_key.get_secret_value().strip():
             web_sources = await asyncio.to_thread(_tavily_search, question)
 
         if not kb_sources and not web_sources:
