@@ -298,12 +298,14 @@ def update_reply_suggestion(
 
 
 def _tavily_search(question: str) -> list[dict]:
-    """Search public web results without sending ticket/customer conversation data."""
-    if settings.tavily_api_key is None or not settings.tavily_api_key.get_secret_value().strip():
+    """Search public web using only the standalone question; never pass ticket context."""
+    api_key = settings.tavily_api_key.get_secret_value().strip() if settings.tavily_api_key else ""
+    if not api_key or not question.strip():
         return []
+
     payload = json.dumps({
-        "api_key": settings.tavily_api_key.get_secret_value(),
-        "query": question,
+        "api_key": api_key,
+        "query": question.strip()[:2000],
         "search_depth": "advanced",
         "topic": "general",
         "max_results": 5,
@@ -317,23 +319,38 @@ def _tavily_search(question: str) -> list[dict]:
     )
     try:
         with urllib.request.urlopen(request, timeout=12) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        logger.warning("Tavily web search failed: %s", exc)
+            data = json.loads(response.read(1_000_000).decode("utf-8"))
+    except Exception as exc:
+        # Do not log the request body, API key, or provider response.
+        logger.warning("Tavily web search failed (%s); continuing without web results.", type(exc).__name__)
         return []
+
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        logger.warning("Tavily returned an unexpected response; continuing without web results.")
+        return []
+
     results = []
-    for item in data.get("results", []):
-        url = item.get("url")
-        title = (item.get("title") or "").strip()
-        content = (item.get("content") or "").strip()
-        if not url or not title or not content or not url.startswith(("https://", "http://")):
+    for item in data["results"]:
+        if not isinstance(item, dict):
             continue
-        from urllib.parse import urlparse
+        url = item.get("url")
+        title = item.get("title")
+        content = item.get("content")
+        if not all(isinstance(value, str) and value.strip() for value in (url, title, content)):
+            continue
+        parsed_url = urllib.parse.urlparse(url.strip())
+        if (
+            parsed_url.scheme not in {"https", "http"}
+            or not parsed_url.hostname
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+        ):
+            continue
         results.append({
-            "title": title[:300],
-            "url": url,
-            "domain": urlparse(url).netloc[:200],
-            "excerpt": content[:1200],
+            "title": title.strip()[:300],
+            "url": url.strip()[:2000],
+            "domain": parsed_url.hostname[:200],
+            "excerpt": content.strip()[:1200],
         })
     return results[:5]
 
