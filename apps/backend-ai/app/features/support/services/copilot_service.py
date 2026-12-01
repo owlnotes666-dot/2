@@ -299,7 +299,7 @@ def update_reply_suggestion(
 
 def _tavily_search(question: str) -> list[dict]:
     """Search public web results without sending ticket/customer conversation data."""
-    if settings.tavily_api_key is None:
+    if settings.tavily_api_key is None or not settings.tavily_api_key.get_secret_value().strip():
         return []
     payload = json.dumps({
         "api_key": settings.tavily_api_key.get_secret_value(),
@@ -371,7 +371,7 @@ async def answer_knowledge_question(
         # Only the standalone question is sent to public search. Ticket messages,
         # customer identifiers, and internal notes are deliberately excluded.
         web_sources = []
-        if not kb_sources and settings.tavily_api_key is not None:
+        if (not kb_sources or max(source["similarity"] for source in kb_sources) < 0.60) and settings.tavily_api_key is not None and settings.tavily_api_key.get_secret_value().strip():
             web_sources = await asyncio.to_thread(_tavily_search, question)
 
         if not kb_sources and not web_sources:
@@ -394,11 +394,11 @@ async def answer_knowledge_question(
                 source["excerpt"],
             )
             source_context.append(
-                f"[Source {index}: Internal Knowledge Base | {source['title']}]\\n{excerpt}"
+                f"[Source {index}: Internal Knowledge Base | {source['title']}]\n{excerpt}"
             )
         for index, source in enumerate(web_sources, start=len(source_context) + 1):
             source_context.append(
-                f"[Source {index}: Public web | {source['title']} | {source['url']}]\\n"
+                f"[Source {index}: Public web | {source['title']} | {source['url']}]\n"
                 f"{source['excerpt']}"
             )
 
@@ -418,8 +418,8 @@ async def answer_knowledge_question(
                 ProviderMessage(role="system", content=system),
                 ProviderMessage(
                     role="user",
-                    content=f"Question:\\n{question}\\n\\nRetrieved sources:\\n"
-                    + "\\n\\n".join(source_context),
+                    content=f"Question:\n{question}\n\nRetrieved sources:\n"
+                    + "\n\n".join(source_context),
                 ),
             ],
             model=settings.ai_model,
