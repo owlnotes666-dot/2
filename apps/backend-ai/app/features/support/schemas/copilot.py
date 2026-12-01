@@ -52,3 +52,30 @@ class ReplySuggestionGenerationResponse(BaseModel):
     items: list[ReplySuggestionResponse]
     knowledge_articles_used: list[str]
     model: str
+
+
+class KnowledgeQuestionRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+
+    @field_validator("question")
+    @classmethod
+    def strip_question(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 3:
+            raise ValueError("Question must contain at least 3 characters.")
+        return value
+
+
+class KnowledgeSourceResponse(BaseModel):
+    article_id: UUID
+    title: str
+    category: str | None = None
+    excerpt: str = Field(min_length=1, max_length=1200)
+    similarity: float = Field(ge=0, le=1)
+
+
+class KnowledgeAnswerResponse(BaseModel):
+    answer: str
+    has_sufficient_context: bool
+    sources: list[KnowledgeSourceResponse]
+    model: str | None = None
