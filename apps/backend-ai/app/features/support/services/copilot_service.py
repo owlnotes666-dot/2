@@ -22,6 +22,7 @@ from app.features.support.schemas.copilot import (
     ReplySuggestionResponse,
     ReplySuggestionUpdateRequest,
     TicketAnalysisResponse,
+    KnowledgeAnswerResponse,
 )
 
 
