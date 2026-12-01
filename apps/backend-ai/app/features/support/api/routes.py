@@ -240,7 +240,7 @@ async def post_knowledge_question(
 )
 def post_knowledge_article(
     payload: ArticleCreateRequest,
-    current_user: SupportUser = Depends(get_current_support_user),
+    current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return create_knowledge_article(current_user, payload)
 
@@ -263,7 +263,7 @@ def get_knowledge_article_details(
 async def patch_knowledge_article(
     article_id: UUID,
     payload: ArticleUpdateRequest,
-    current_user: SupportUser = Depends(get_current_support_user),
+    current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return await update_knowledge_article(current_user, article_id, payload)
 
