@@ -18,7 +18,9 @@ export default function CustomerPortalThemeProvider({ children }: { children: Re
     setIsDark(initialIsDark);
     setInitialized(true);
     document.documentElement.classList.toggle("dark", initialIsDark);
-    return () => document.documentElement.classList.toggle("dark", agentTheme === "dark");
+    return () => {
+      document.documentElement.classList.toggle("dark", agentTheme === "dark");
+    };
   }, [agentTheme]);
 
   useEffect(() => {

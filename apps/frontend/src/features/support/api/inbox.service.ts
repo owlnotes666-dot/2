@@ -92,10 +92,16 @@ export const inboxService = {
   getTeams() {
     return apiRequest<{ items: SupportTeam[] }>("/support/teams");
   },
+  getCategories() {
+    return apiRequest<{ id: string; name: string }[]>("/support/ticket-categories");
+  },
+  getCustomerHistory(ticketId: string) {
+    return apiRequest<TicketList>(`/support/tickets/${ticketId}/customer-history?page=1&page_size=10`);
+  },
   getProfile() {
     return apiRequest<SupportProfile>("/support/me");
   },
-  updateTicket(id: string, fields: Partial<Pick<Ticket, "status" | "priority">>) {
+  updateTicket(id: string, fields: { status?: TicketStatus; priority?: TicketPriority; category_id?: string | null; assigned_agent_id?: string | null }) {
     return apiRequest<Ticket>(`/support/tickets/${id}`, {
       method: "PATCH",
       body: JSON.stringify(fields),

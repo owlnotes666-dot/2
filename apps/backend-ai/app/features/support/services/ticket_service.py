@@ -94,6 +94,61 @@ def list_support_tickets(
         ) from None
 
 
+
+def list_customer_ticket_history(
+    current_user: SupportUser,
+    ticket_id: UUID,
+    *,
+    page: int = 1,
+    page_size: int = 10,
+) -> TicketListResponse:
+    """Return only customer tickets visible under the current agent's RLS scope."""
+    try:
+        repository = _get_repository(current_user)
+        current_ticket = repository.get_ticket(ticket_id)
+        if current_ticket is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Ticket not found.",
+            )
+        customer_id = UUID(current_ticket["customer"]["id"])
+        response = repository.list_tickets(
+            customer_id=customer_id,
+            page=page,
+            page_size=page_size,
+            sort_by="updated_at",
+            sort_order="desc",
+        )
+        return TicketListResponse(
+            items=[TicketResponse.model_validate(ticket) for ticket in response.data],
+            total=response.count or 0,
+            page=page,
+            page_size=page_size,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Failed to retrieve customer ticket history.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to retrieve customer ticket history.",
+        ) from None
+
+
+def list_support_ticket_categories(current_user: SupportUser):
+    try:
+        return [
+            {"id": item["id"], "name": item["name"]}
+            for item in _get_repository(current_user).list_categories()
+        ]
+    except Exception:
+        logger.exception("Failed to retrieve ticket categories.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to retrieve ticket categories.",
+        ) from None
+
+
 def get_support_ticket_details(
     current_user: SupportUser,
     ticket_id: UUID,
