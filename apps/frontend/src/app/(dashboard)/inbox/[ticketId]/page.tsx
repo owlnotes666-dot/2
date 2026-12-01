@@ -105,7 +105,7 @@ export default function TicketDetailsPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI Copilot</h2>
-                <p className="mt-1 text-xs text-gray-500">Search your Knowledge Base for support guidance.</p>
+                <p className="mt-1 text-xs text-gray-500">Search internal Knowledge Base and the public web for support guidance.</p>
               </div>
               <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
             </div>
@@ -236,13 +236,20 @@ export default function TicketDetailsPage() {
                   <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Sources</h3>
                   <ul className="space-y-3">
                     {knowledgeMutation.data.sources.map((source) => (
-                      <li key={source.article_id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                      <li key={source.article_id ?? source.url ?? source.title} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{source.title}</p>
-                          <span className="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[10px] font-medium text-gray-500 dark:bg-gray-800">{Math.round(source.similarity * 100)}% match</span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{source.title}</p>
+                            <span className="mt-1 inline-flex rounded-full bg-gray-100 px-2 py-1 text-[10px] font-medium text-gray-500 dark:bg-gray-800">
+                              {source.source_type === "web" ? "Web source" : "Knowledge Base"}
+                              {source.similarity !== null ? ` · ${Math.round(source.similarity * 100)}% match` : ""}
+                            </span>
+                          </div>
+                          {source.domain && <span className="shrink-0 text-[10px] text-gray-400">{source.domain}</span>}
                         </div>
                         {source.category && <p className="mt-1 text-xs text-gray-500">{source.category}</p>}
                         <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-gray-500 dark:text-gray-400">{source.excerpt}</p>
+                        {source.url && <a href={source.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">Open source ↗</a>}
                       </li>
                     ))}
                   </ul>
