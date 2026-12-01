@@ -45,6 +45,7 @@ class TicketRepository:
         page_size: int = 20,
         sort_by: str = "created_at",
         sort_order: str = "desc",
+        customer_id: UUID | None = None,
     ):
         query = (
             self.client.schema("support")
@@ -81,6 +82,9 @@ class TicketRepository:
         if status:
             query = query.eq("status", status)
 
+        if customer_id:
+            query = query.eq("customer_id", str(customer_id))
+
         if priority:
             query = query.eq("priority", priority)
 
@@ -108,6 +112,16 @@ class TicketRepository:
             .range(start, end)
             .execute()
         )
+
+    def list_categories(self):
+        response = (
+            self.client.schema("support")
+            .table("ticket_categories")
+            .select("id, name")
+            .order("name")
+            .execute()
+        )
+        return response.data
 
     def get_ticket(self, ticket_id: UUID):
         response = (
