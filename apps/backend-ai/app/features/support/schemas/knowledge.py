@@ -79,6 +79,13 @@ class PublicArticleResponse(BaseModel):
     updated_at: datetime
 
 
+
+class KnowledgeIndexResponse(BaseModel):
+    articles_scanned: int = Field(ge=0)
+    articles_indexed: int = Field(ge=0)
+    chunks_indexed: int = Field(ge=0)
+
+
 class PublicArticleListResponse(BaseModel):
     items: list[PublicArticleResponse]
     total: int

@@ -68,49 +68,6 @@ def _split_text(text: str) -> list[str]:
     return chunks
 
 
-async def _ensure_published_articles_indexed(current_user, knowledge_repo, copilot_repo):
-    embedding_provider = JinaEmbeddingProvider()
-    page = 1
-    while page <= 10:
-        result = knowledge_repo.list_articles(
-            status="published",
-            page=page,
-            page_size=100,
-            sort_by="updated_at",
-            sort_order="desc",
-        )
-        articles = result.data or []
-        if not articles:
-            break
-        for article in articles:
-            existing = [
-                row for row in copilot_repo.list_chunks(UUID(article["id"]))
-                if row.get("embedding") is not None
-            ]
-            expected = _split_text(
-                f"{article['title']}\nCategory: {article.get('category') or 'General'}\n{article['content']}"
-            )
-            # A content change or missing vectors triggers a full replacement.
-            if len(existing) == len(expected) and all(
-                row.get("embedding") is not None
-                for row in existing
-            ) and [row.get("content") for row in existing] == expected:
-                continue
-            vectors = await embedding_provider.embed_documents(expected)
-            payload = [
-                {
-                    "chunk_index": index,
-                    "content": chunk,
-                    "embedding": _format_vector(vectors[index]),
-                }
-                for index, chunk in enumerate(expected)
-            ]
-            copilot_repo.replace_article_chunks(UUID(article["id"]), payload)
-        if len(articles) < 100:
-            break
-        page += 1
-
-
 def _format_vector(values: list[float]) -> str:
     if len(values) != 1024:
         raise ValueError("Jina embedding must contain exactly 1024 dimensions.")
@@ -217,12 +174,11 @@ async def generate_reply_suggestions(
     current_user: SupportUser,
     ticket_id: UUID,
 ) -> ReplySuggestionGenerationResponse:
-    ticket_repo, knowledge_repo, copilot_repo = _repositories(current_user)
+    ticket_repo, _, copilot_repo = _repositories(current_user)
     ticket, messages = _ticket_context(ticket_repo, ticket_id)
     if not messages:
         raise HTTPException(status_code=422, detail="Ticket has no conversation messages.")
     try:
-        await _ensure_published_articles_indexed(current_user, knowledge_repo, copilot_repo)
         query_text = f"{ticket['subject']}\n{_format_messages(messages)}"
         embedding_provider = JinaEmbeddingProvider()
         query_vector = _format_vector(await embedding_provider.embed_query(query_text))

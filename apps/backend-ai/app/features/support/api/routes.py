@@ -36,6 +36,7 @@ from app.features.support.schemas.knowledge import (
     ArticleResponse,
     ArticleStatusUpdateResponse,
     ArticleUpdateRequest,
+    KnowledgeIndexResponse,
 )
 
 from app.features.support.services.knowledge_service import (
@@ -44,6 +45,7 @@ from app.features.support.services.knowledge_service import (
     get_knowledge_article,
     list_knowledge_articles,
     publish_knowledge_article,
+    reindex_published_knowledge_articles,
     search_knowledge_articles,
     keep_knowledge_article_draft,
     update_knowledge_article,
@@ -207,6 +209,18 @@ def search_knowledge(
 
 
 @router.post(
+    "/knowledge/reindex",
+    response_model=KnowledgeIndexResponse,
+)
+@limiter.limit("2/minute")
+async def post_reindex_published_knowledge(
+    request: Request,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return await reindex_published_knowledge_articles(current_user)
+
+
+@router.post(
     "/knowledge/ask",
     response_model=KnowledgeAnswerResponse,
 )
@@ -246,7 +260,7 @@ def get_knowledge_article_details(
     "/knowledge/articles/{article_id}",
     response_model=ArticleResponse,
 )
-def patch_knowledge_article(
+async def patch_knowledge_article(
     article_id: UUID,
     payload: ArticleUpdateRequest,
     current_user: SupportUser = Depends(get_current_support_user),
@@ -258,7 +272,7 @@ def patch_knowledge_article(
     "/knowledge/articles/{article_id}/publish",
     response_model=ArticleStatusUpdateResponse,
 )
-def post_publish_knowledge_article(
+async def post_publish_knowledge_article(
     article_id: UUID,
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
