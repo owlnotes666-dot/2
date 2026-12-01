@@ -127,10 +127,16 @@ GRANT SELECT ON support.ticket_activity_events TO authenticated;
 DROP POLICY IF EXISTS ticket_activity_events_select ON support.ticket_activity_events;
 CREATE POLICY ticket_activity_events_select ON support.ticket_activity_events
     FOR SELECT TO authenticated USING (support.can_read_ticket_activity(ticket_id));
-DROP TRIGGER IF EXISTS support_ticket_activity_log ON support.tickets;
-CREATE TRIGGER support_ticket_activity_log
-    AFTER INSERT OR UPDATE OF status, priority, category_id, team_id, assigned_agent_id
-    ON support.tickets FOR EACH ROW EXECUTE FUNCTION support.log_ticket_activity();
+DROP TRIGGER IF EXISTS support_ticket_activity_created_log ON support.tickets;
+CREATE TRIGGER support_ticket_activity_created_log
+    AFTER INSERT ON support.tickets
+    FOR EACH ROW EXECUTE FUNCTION support.log_ticket_activity();
+
+DROP TRIGGER IF EXISTS support_ticket_activity_updated_log ON support.tickets;
+CREATE TRIGGER support_ticket_activity_updated_log
+    AFTER UPDATE OF status, priority, category_id, team_id, assigned_agent_id
+    ON support.tickets
+    FOR EACH ROW EXECUTE FUNCTION support.log_ticket_activity();
 DROP TRIGGER IF EXISTS support_message_activity_log ON support.messages;
 CREATE TRIGGER support_message_activity_log
     AFTER INSERT ON support.messages FOR EACH ROW EXECUTE FUNCTION support.log_message_activity();
