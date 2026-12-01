@@ -76,6 +76,7 @@ from app.features.support.schemas.ticket import (
     TicketResponse,
     TicketUpdateRequest,
     TicketTransferRequest,
+    TicketCategoryResponse,
 )
 
 from app.features.support.services.team_service import (
@@ -91,6 +92,8 @@ from app.features.support.services.ticket_service import (
     send_agent_message,
     update_support_ticket,
     transfer_support_ticket,
+    list_customer_ticket_history,
+    list_support_ticket_categories,
 )
 
 
@@ -336,6 +339,31 @@ def get_support_tickets(
         my_tickets=my_tickets,
         sort_by=sort_by,
         sort_order=sort_order,
+    )
+
+
+@router.get(
+    "/ticket-categories",
+    response_model=list[TicketCategoryResponse],
+)
+def get_support_ticket_categories(
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return list_support_ticket_categories(current_user)
+
+
+@router.get(
+    "/tickets/{ticket_id}/customer-history",
+    response_model=TicketListResponse,
+)
+def get_support_customer_ticket_history(
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 10,
+):
+    return list_customer_ticket_history(
+        current_user, ticket_id, page=page, page_size=page_size
     )
 
 
