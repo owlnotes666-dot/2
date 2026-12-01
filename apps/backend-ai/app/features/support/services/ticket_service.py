@@ -176,11 +176,13 @@ def get_support_ticket_details(
         assignment_history = (
             repository.list_assignment_history(ticket_id)
         )
+        activity_events = repository.list_ticket_activity(ticket_id)
 
         return TicketDetailsResponse(
             **ticket,
             messages=messages,
             assignment_history=assignment_history,
+            activity_events=activity_events,
         )
 
     except HTTPException:

@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
 import { copilotService } from "@/features/support/api/copilot.service";
+import { ActivityTimeline } from "@/features/support/activity-timeline";
 
 const statuses: TicketStatus[] = ["open", "in_progress", "pending", "resolved", "closed"];
 const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
@@ -261,6 +262,7 @@ export default function TicketDetailsPage() {
             </button>
             {teamsQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load teams: {(teamsQuery.error as Error).message}</p>}
           </section>
+          <ActivityTimeline events={ticket.activity_events ?? []} />
           <section className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>
             {ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => (
