@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
+import { useQuery } from "@tanstack/react-query";
+import { inboxService } from "@/features/support/api/inbox.service";
 
 const navigation = [
   { label: "Dashboard", href: "/", icon: "grid", available: true },
   { label: "Inbox", href: "/inbox", icon: "inbox", available: true },
-  { label: "Knowledge Base", href: "/knowledge", icon: "book", available: false },
+  { label: "Knowledge Base", href: "/knowledge", icon: "book", available: true },
   { label: "Team Management", href: "/teams", icon: "users", available: false },
   { label: "Settings", href: "/settings", icon: "settings", available: false },
 ] as const;
@@ -25,6 +27,8 @@ export default function AppSidebar() {
   const pathname = usePathname();
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
   const expanded = isExpanded || isHovered || isMobileOpen;
+  const profileQuery = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
+  const visibleNavigation = navigation.filter((item) => item.href !== "/knowledge" || profileQuery.data?.role === "admin");
 
   return (
     <aside
@@ -41,7 +45,7 @@ export default function AppSidebar() {
 
       {expanded && <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">Workspace</p>}
       <nav aria-label="Main navigation" className="space-y-1">
-        {navigation.map((item) => {
+        {visibleNavigation.map((item) => {
           const active = item.available && pathname === item.href;
           const classes = `group flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${active ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" : item.available ? "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5" : "cursor-not-allowed text-gray-400 dark:text-gray-600"} ${expanded ? "" : "justify-center"}`;
           const content = <><span className={active ? "text-brand-600 dark:text-brand-300" : ""}><NavigationIcon name={item.icon} /></span>{expanded && <><span className="flex-1 text-left">{item.label}</span>{!item.available && <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-400 dark:bg-gray-800 dark:text-gray-500">Soon</span>}</>}</>;
