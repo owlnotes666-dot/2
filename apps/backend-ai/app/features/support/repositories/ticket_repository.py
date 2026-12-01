@@ -286,6 +286,19 @@ class TicketRepository:
 
         return response.data
 
+    def list_ticket_activity(self, ticket_id: UUID):
+        response = (
+            self.client.schema("support")
+            .table("ticket_activity_events")
+            .select("id, event_type, actor_user_id, actor_label, old_value, new_value, metadata, created_at")
+            .eq("ticket_id", str(ticket_id))
+            .order("created_at", desc=True)
+            .order("id", desc=True)
+            .limit(200)
+            .execute()
+        )
+        return response.data
+
     def list_assignment_history(self, ticket_id: UUID):
         response = (
             self.client.schema("support")

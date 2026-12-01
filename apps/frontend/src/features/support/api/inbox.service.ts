@@ -41,6 +41,17 @@ export interface TicketAssignment {
 export interface TicketDetails extends Ticket {
   messages: TicketMessage[];
   assignment_history: TicketAssignment[];
+  activity_events: TicketActivityEvent[];
+}
+export interface TicketActivityEvent {
+  id: string;
+  event_type: string;
+  actor_user_id: string | null;
+  actor_label: string;
+  old_value: Record<string, unknown> | null;
+  new_value: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
 }
 export interface TicketList {
   items: Ticket[];

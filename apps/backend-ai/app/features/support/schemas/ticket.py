@@ -127,6 +127,18 @@ class TicketListResponse(BaseModel):
     page_size: int
 
 
+class TicketActivityEventResponse(BaseModel):
+    id: UUID
+    event_type: str
+    actor_user_id: UUID | None = None
+    actor_label: str
+    old_value: dict | None = None
+    new_value: dict | None = None
+    metadata: dict = Field(default_factory=dict)
+    created_at: datetime
+
+
 class TicketDetailsResponse(TicketResponse):
     messages: list[TicketMessageResponse]
     assignment_history: list[TicketAssignmentResponse]
+    activity_events: list[TicketActivityEventResponse] = Field(default_factory=list)
