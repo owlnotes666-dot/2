@@ -33,6 +33,21 @@ export default function TicketDetailsPage() {
   });
   const ticket = ticketQuery.data;
   const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
+  const categoriesQuery = useQuery({ queryKey: ["support-ticket-categories"], queryFn: inboxService.getCategories });
+  const customerHistoryQuery = useQuery({
+    queryKey: ["support-customer-history", ticketId],
+    queryFn: () => inboxService.getCustomerHistory(ticketId),
+    enabled: Boolean(ticketId && ticket),
+  });
+  const teamAgents = (teamsQuery.data?.items ?? [])
+    .find((team) => team.id === ticket?.team?.id)?.members
+    .filter((member) => member.is_active) ?? [];
+  const agentName = (agentId: string | null) => {
+    if (!agentId) return "Unassigned";
+    const member = (teamsQuery.data?.items ?? []).flatMap((team) => team.members)
+      .find((item) => item.id === agentId);
+    return member?.full_name || "Support agent";
+  };
 
   const refresh = async () => {
     await Promise.all([
@@ -41,7 +56,7 @@ export default function TicketDetailsPage() {
     ]);
   };
   const updateMutation = useMutation({
-    mutationFn: (fields: Partial<Pick<typeof ticket, "status" | "priority">>) => inboxService.updateTicket(ticketId, fields),
+    mutationFn: (fields: { status?: TicketStatus; priority?: TicketPriority; category_id?: string | null; assigned_agent_id?: string | null }) => inboxService.updateTicket(ticketId, fields),
     onSuccess: refresh,
     onError: (error) => setNotice((error as Error).message),
   });
@@ -157,7 +172,60 @@ export default function TicketDetailsPage() {
               </div>
             )}
           </section>
-          <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2><label className="mt-5 block text-xs font-medium text-gray-500">Status</label><select value={ticket.status} onChange={(e) => updateMutation.mutate({ status: e.target.value as TicketStatus })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{statuses.map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select><label className="mt-4 block text-xs font-medium text-gray-500">Priority</label><select value={ticket.priority} onChange={(e) => updateMutation.mutate({ priority: e.target.value as TicketPriority })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{priorities.map((value) => <option key={value} value={value}>{value}</option>)}</select><div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800"><p className="text-xs text-gray-500">Source</p><p className="mt-1 text-sm font-medium capitalize text-gray-800 dark:text-gray-200">{ticket.source}</p><p className="mt-4 text-xs text-gray-500">Created</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.created_at)}</p><p className="mt-4 text-xs text-gray-500">Last updated</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.updated_at)}</p></div></section>
+          <section className={`${panelClass} p-5`}>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2>
+            <label className="mt-5 block text-xs font-medium text-gray-500">Status</label>
+            <select value={ticket.status} onChange={(e) => updateMutation.mutate({ status: e.target.value as TicketStatus })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{statuses.map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select>
+            <label className="mt-4 block text-xs font-medium text-gray-500">Priority</label>
+            <select value={ticket.priority} onChange={(e) => updateMutation.mutate({ priority: e.target.value as TicketPriority })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{priorities.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <label className="mt-4 block text-xs font-medium text-gray-500">Category</label>
+            <select value={ticket.category?.id ?? ""} onChange={(e) => updateMutation.mutate({ category_id: e.target.value || null })} disabled={updateMutation.isPending || categoriesQuery.isPending} className={`${selectClass} mt-2`}>
+              <option value="">Uncategorized</option>
+              {(categoriesQuery.data ?? []).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+            {categoriesQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load categories.</p>}
+            <div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800"><p className="text-xs text-gray-500">Source</p><p className="mt-1 text-sm font-medium capitalize text-gray-800 dark:text-gray-200">{ticket.source}</p><p className="mt-4 text-xs text-gray-500">Created</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.created_at)}</p><p className="mt-4 text-xs text-gray-500">Last updated</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.updated_at)}</p></div>
+          </section>
+          <section className={`${panelClass} p-5`}>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment</h2>
+            <p className="mt-1 text-xs text-gray-500">Assign this ticket to an active member of its current team.</p>
+            <p className="mt-4 text-xs text-gray-500">Current agent</p>
+            <p className="mt-1 text-sm font-medium text-gray-800 dark:text-gray-200">{agentName(ticket.assigned_agent_id)}</p>
+            <label className="mt-4 block text-xs font-medium text-gray-500">Assign to agent</label>
+            <select
+              value={ticket.assigned_agent_id ?? ""}
+              onChange={(event) => updateMutation.mutate({ assigned_agent_id: event.target.value || null })}
+              disabled={updateMutation.isPending || teamsQuery.isPending || !ticket.team}
+              className={`${selectClass} mt-2`}
+            >
+              <option value="">Unassigned</option>
+              {teamAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.full_name || "Unnamed agent"}</option>)}
+            </select>
+            {!ticket.team && <p className="mt-2 text-xs text-amber-600">Transfer this ticket to a team before assigning an agent.</p>}
+            {teamsQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load team members.</p>}
+          </section>
+          <section className={`${panelClass} p-5`}>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Customer context</h2>
+            <p className="mt-3 text-sm font-semibold text-gray-900 dark:text-white">{ticket.customer.full_name}</p>
+            <p className="mt-1 break-all text-xs text-gray-500">{ticket.customer.email}</p>
+            <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+              <span className="text-xs text-gray-500">Tickets visible to your team</span>
+              <span className="text-sm font-semibold text-gray-900 dark:text-white">{customerHistoryQuery.data?.total ?? (customerHistoryQuery.isPending ? "…" : "—")}</span>
+            </div>
+            {customerHistoryQuery.isPending && <p className="mt-3 text-xs text-gray-500">Loading customer history…</p>}
+            {customerHistoryQuery.isError && <p className="mt-3 text-xs text-red-500">Customer history is unavailable.</p>}
+            {customerHistoryQuery.data && (
+              <ol className="mt-3 space-y-3">
+                {customerHistoryQuery.data.items.filter((item) => item.id !== ticket.id).map((item) => (
+                  <li key={item.id} className="border-t border-gray-100 pt-3 dark:border-gray-800">
+                    <Link href={`/inbox/${item.id}`} className="text-xs font-medium text-brand-600 hover:underline dark:text-brand-300">#{item.ticket_number} · {item.subject}</Link>
+                    <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-gray-500"><span>{item.status.replace("_", " ")}</span><span>·</span><span>{item.priority} priority</span></div>
+                  </li>
+                ))}
+                {customerHistoryQuery.data.items.filter((item) => item.id !== ticket.id).length === 0 && <li className="text-xs text-gray-500">No other visible tickets for this customer.</li>}
+              </ol>
+            )}
+          </section>
           <section className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Transfer ticket</h2>
             <p className="mt-1 text-xs text-gray-500">Move this ticket to another support team.</p>
@@ -193,7 +261,18 @@ export default function TicketDetailsPage() {
             </button>
             {teamsQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load teams: {(teamsQuery.error as Error).message}</p>}
           </section>
-          <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>{ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => <li key={entry.id} className="relative border-l border-gray-200 pl-4 dark:border-gray-700"><span className="absolute -left-1 top-1 h-2 w-2 rounded-full bg-brand-500" /><p className="text-xs font-medium text-gray-800 dark:text-gray-200">{entry.from_team?.name ?? "Intake"} → {entry.to_team?.name ?? "Team"}</p>{entry.reason && <p className="mt-1 text-xs text-gray-500">{entry.reason}</p>}<time className="mt-1 block text-[10px] text-gray-400">{dateLabel(entry.created_at)}</time></li>)}</ol> : <p className="mt-3 text-xs text-gray-500">No assignment changes recorded.</p>}</section>
+          <section className={`${panelClass} p-5`}>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>
+            {ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => (
+              <li key={entry.id} className="relative border-l border-gray-200 pl-4 dark:border-gray-700">
+                <span className="absolute -left-1 top-1 h-2 w-2 rounded-full bg-brand-500" />
+                <p className="text-xs font-medium text-gray-800 dark:text-gray-200">{entry.from_team?.name ?? "Intake"} → {entry.to_team?.name ?? "Team"}</p>
+                <p className="mt-1 text-xs text-gray-500">{agentName(entry.from_agent_id)} → {agentName(entry.to_agent_id)}</p>
+                {entry.reason && <p className="mt-1 text-xs text-gray-500">{entry.reason}</p>}
+                <time className="mt-1 block text-[10px] text-gray-400">{dateLabel(entry.created_at)}</time>
+              </li>
+            ))}</ol> : <p className="mt-3 text-xs text-gray-500">No assignment changes recorded.</p>}
+          </section>
         </aside>
       </div>
       {isCopilotModalOpen && knowledgeMutation.data && (
