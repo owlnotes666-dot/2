@@ -63,7 +63,6 @@ def list_support_tickets(
             priority=priority,
             team_id=team_id,
             assigned_agent_id=assigned_agent_id,
-            customer_id=customer_id,
             search=search,
             page=page,
             page_size=page_size,
