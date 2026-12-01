@@ -50,6 +50,8 @@ from app.features.support.services.knowledge_service import (
 )
 
 from app.features.support.schemas.copilot import (
+    KnowledgeAnswerResponse,
+    KnowledgeQuestionRequest,
     ReplySuggestionGenerationResponse,
     ReplySuggestionListResponse,
     ReplySuggestionUpdateRequest,
@@ -58,6 +60,7 @@ from app.features.support.schemas.copilot import (
 )
 from app.features.support.services.copilot_service import (
     analyze_support_ticket,
+    answer_knowledge_question,
     generate_reply_suggestions,
     list_reply_suggestions,
     update_reply_suggestion,
@@ -201,6 +204,19 @@ def search_knowledge(
         page=page,
         page_size=page_size,
     )
+
+
+@router.post(
+    "/knowledge/ask",
+    response_model=KnowledgeAnswerResponse,
+)
+@limiter.limit("10/minute")
+async def post_knowledge_question(
+    request: Request,
+    payload: KnowledgeQuestionRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await answer_knowledge_question(current_user, payload.question)
 
 
 @router.post(
