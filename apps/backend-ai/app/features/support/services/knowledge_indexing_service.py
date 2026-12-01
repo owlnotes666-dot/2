@@ -16,11 +16,11 @@ CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 160
 
 _HEADING_PATTERNS = (
-    re.compile(r"^#{1,6}\\s+.+$"),
-    re.compile(r"^\\d+(?:\\.\\d+)*[.)]?\\s+.{2,120}$"),
+    re.compile(r"^#{1,6}\s+.+$"),
+    re.compile(r"^\d+(?:\.\d+)*[.)]?\s+.{2,120}$"),
     re.compile(r"^.{2,100}:$"),
 )
-_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\\s+(?=[\\w\"'(“])")
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[\w\"'(“])")
 
 
 def _repositories(current_user: SupportUser):
@@ -32,7 +32,7 @@ def _repositories(current_user: SupportUser):
 
 def _is_heading(paragraph: str) -> bool:
     value = paragraph.strip()
-    if not value or len(value) > 140 or "\\n" in value:
+    if not value or len(value) > 140 or "\n" in value:
         return False
     return any(pattern.match(value) for pattern in _HEADING_PATTERNS)
 
@@ -104,15 +104,15 @@ def _split_section(heading: str | None, paragraphs: list[str]) -> list[str]:
     for unit in units:
         addition = len(unit) + (2 if current else 0)
         if current and current_length + addition > CHUNK_SIZE:
-            body = "\\n\\n".join(current)
-            chunks.append(f"{prefix}\\n\\n{body}".strip() if prefix else body)
+            body = "\n\n".join(current)
+            chunks.append(f"{prefix}\n\n{body}".strip() if prefix else body)
             current = _tail_overlap(current)
             current_length = len(prefix) + sum(len(item) for item in current) + max(0, len(current) - 1) * 2
 
         addition = len(unit) + (2 if current else 0)
         if current_length + addition > CHUNK_SIZE and current:
-            body = "\\n\\n".join(current)
-            chunks.append(f"{prefix}\\n\\n{body}".strip() if prefix else body)
+            body = "\n\n".join(current)
+            chunks.append(f"{prefix}\n\n{body}".strip() if prefix else body)
             current = []
             current_length = len(prefix)
 
@@ -120,21 +120,21 @@ def _split_section(heading: str | None, paragraphs: list[str]) -> list[str]:
         current_length += addition
 
     if current:
-        body = "\\n\\n".join(current)
-        chunks.append(f"{prefix}\\n\\n{body}".strip() if prefix else body)
+        body = "\n\n".join(current)
+        chunks.append(f"{prefix}\n\n{body}".strip() if prefix else body)
 
     return chunks
 
 
 def _split_text(text: str) -> list[str]:
     """Chunk article text while retaining paragraph, sentence, and heading boundaries."""
-    normalized = text.replace("\\r\\n", "\\n").replace("\\r", "\\n").strip()
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     if not normalized:
         return []
 
     paragraphs = [
-        re.sub(r"[ \\t]+", " ", paragraph).strip()
-        for paragraph in re.split(r"\\n\\s*\\n", normalized)
+        re.sub(r"[ \t]+", " ", paragraph).strip()
+        for paragraph in re.split(r"\n\s*\n", normalized)
         if paragraph.strip()
     ]
 
@@ -183,7 +183,7 @@ def _format_vector(values: list[float]) -> str:
 async def _index_article(article: dict, copilot_repo: CopilotRepository, provider: JinaEmbeddingProvider):
     article_id = UUID(article["id"])
     expected = _split_text(
-        f"{article['title']}\\n\\nCategory: {article.get('category') or 'General'}\\n\\n{article['content']}"
+        f"{article['title']}\n\nCategory: {article.get('category') or 'General'}\n\n{article['content']}"
     )
     existing = [
         row for row in copilot_repo.list_chunks(article_id)
