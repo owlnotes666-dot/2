@@ -101,7 +101,7 @@ export const inboxService = {
   getProfile() {
     return apiRequest<SupportProfile>("/support/me");
   },
-  updateTicket(id: string, fields: Partial<Pick<Ticket, "status" | "priority" | "category">> & { category_id?: string | null; assigned_agent_id?: string | null }) {
+  updateTicket(id: string, fields: { status?: TicketStatus; priority?: TicketPriority; category_id?: string | null; assigned_agent_id?: string | null }) {
     return apiRequest<Ticket>(`/support/tickets/${id}`, {
       method: "PATCH",
       body: JSON.stringify(fields),
