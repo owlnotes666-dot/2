@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
+import { copilotService } from "@/features/support/api/copilot.service";
 
 const statuses: TicketStatus[] = ["open", "in_progress", "pending", "resolved", "closed"];
 const priorities: TicketPriority[] = ["low", "normal", "high", "urgent"];
@@ -21,6 +22,7 @@ export default function TicketDetailsPage() {
   const [notice, setNotice] = useState("");
   const [destinationTeamId, setDestinationTeamId] = useState("");
   const [transferReason, setTransferReason] = useState("");
+  const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
 
   const ticketQuery = useQuery({
     queryKey: ["support-ticket", ticketId],
@@ -50,6 +52,10 @@ export default function TicketDetailsPage() {
     },
     onError: (error) => setNotice((error as Error).message),
   });
+  const knowledgeMutation = useMutation({
+    mutationFn: (question: string) => copilotService.askKnowledgeQuestion(question),
+  });
+
   const sendMutation = useMutation({
     mutationFn: () => inboxService.sendMessage(ticketId, message.trim(), internal),
     onSuccess: async () => { setMessage(""); setNotice(internal ? "Internal note added." : "Reply sent."); await refresh(); },
@@ -89,6 +95,76 @@ export default function TicketDetailsPage() {
         </section>
 
         <aside className="space-y-4">
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI Knowledge Copilot</h2>
+                <p className="mt-1 text-xs text-gray-500">Ask questions using published Knowledge Base articles.</p>
+              </div>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">RAG</span>
+            </div>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const question = knowledgeQuestion.trim();
+                if (!question || knowledgeMutation.isPending) return;
+                knowledgeMutation.mutate(question);
+              }}
+            >
+              <textarea
+                value={knowledgeQuestion}
+                onChange={(event) => setKnowledgeQuestion(event.target.value)}
+                rows={3}
+                maxLength={2000}
+                placeholder="Ask how to troubleshoot this issue..."
+                className="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200"
+              />
+              <button
+                type="submit"
+                disabled={knowledgeQuestion.trim().length < 3 || knowledgeMutation.isPending}
+                className="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {knowledgeMutation.isPending ? "Searching Knowledge Base..." : "Ask Copilot"}
+              </button>
+            </form>
+            {knowledgeMutation.isError && (
+              <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
+                {(knowledgeMutation.error as Error).message || "Knowledge search failed. Please try again."}
+              </p>
+            )}
+            {knowledgeMutation.data && (
+              <div className="mt-4 space-y-3">
+                <div className={`rounded-xl p-3 ${knowledgeMutation.data.has_sufficient_context ? "bg-gray-50 dark:bg-gray-800/70" : "bg-amber-50 dark:bg-amber-500/10"}`}>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                      {knowledgeMutation.data.has_sufficient_context ? "Suggested guidance" : "Not enough knowledge found"}
+                    </span>
+                    {knowledgeMutation.data.model && <span className="text-[10px] text-gray-400">{knowledgeMutation.data.model}</span>}
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700 dark:text-gray-200">{knowledgeMutation.data.answer}</p>
+                </div>
+                {knowledgeMutation.data.sources.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-300">Sources</h3>
+                    <ul className="space-y-2">
+                      {knowledgeMutation.data.sources.map((source) => (
+                        <li key={source.article_id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{source.title}</p>
+                            <span className="shrink-0 text-[10px] text-gray-400">{Math.round(source.similarity * 100)}% match</span>
+                          </div>
+                          {source.category && <p className="mt-1 text-[10px] text-gray-500">{source.category}</p>}
+                          <p className="mt-2 line-clamp-4 text-xs leading-5 text-gray-500 dark:text-gray-400">{source.excerpt}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-[10px] leading-4 text-gray-400">AI-generated guidance is a draft for the support agent. Verify the sources and facts before replying to the customer.</p>
+              </div>
+            )}
+          </section>
           <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2><label className="mt-5 block text-xs font-medium text-gray-500">Status</label><select value={ticket.status} onChange={(e) => updateMutation.mutate({ status: e.target.value as TicketStatus })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{statuses.map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select><label className="mt-4 block text-xs font-medium text-gray-500">Priority</label><select value={ticket.priority} onChange={(e) => updateMutation.mutate({ priority: e.target.value as TicketPriority })} disabled={updateMutation.isPending} className={`${selectClass} mt-2`}>{priorities.map((value) => <option key={value} value={value}>{value}</option>)}</select><div className="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800"><p className="text-xs text-gray-500">Source</p><p className="mt-1 text-sm font-medium capitalize text-gray-800 dark:text-gray-200">{ticket.source}</p><p className="mt-4 text-xs text-gray-500">Created</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.created_at)}</p><p className="mt-4 text-xs text-gray-500">Last updated</p><p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{dateLabel(ticket.updated_at)}</p></div></section>
           <section className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Transfer ticket</h2>
