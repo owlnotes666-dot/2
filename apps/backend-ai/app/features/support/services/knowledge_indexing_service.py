@@ -75,11 +75,12 @@ def _tail_overlap(units: list[str], limit: int = CHUNK_OVERLAP) -> list[str]:
             selected.insert(0, unit)
             total += len(unit) + separator
             continue
-        # Start only at a real word boundary; never introduce a partial word.
-        boundary = unit.rfind(" ")
+        # Begin the suffix at the next word boundary after the overlap window.
+        start = max(0, len(unit) - available)
+        boundary = unit.find(" ", start)
         if boundary >= 0:
             tail = unit[boundary + 1 :]
-            if tail and len(tail) <= available:
+            if tail:
                 selected.insert(0, tail)
         break
     return selected
