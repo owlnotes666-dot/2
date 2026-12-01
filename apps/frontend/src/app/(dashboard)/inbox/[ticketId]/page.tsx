@@ -23,6 +23,8 @@ export default function TicketDetailsPage() {
   const [destinationTeamId, setDestinationTeamId] = useState("");
   const [transferReason, setTransferReason] = useState("");
   const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
+  const [isCopilotModalOpen, setIsCopilotModalOpen] = useState(false);
+  const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
   const ticketQuery = useQuery({
     queryKey: ["support-ticket", ticketId],
@@ -54,6 +56,10 @@ export default function TicketDetailsPage() {
   });
   const knowledgeMutation = useMutation({
     mutationFn: (question: string) => copilotService.askKnowledgeQuestion(question),
+    onSuccess: () => {
+      setCopiedCopilotAnswer(false);
+      setIsCopilotModalOpen(true);
+    },
   });
 
   const sendMutation = useMutation({
@@ -98,10 +104,10 @@ export default function TicketDetailsPage() {
           <section className={`${panelClass} p-5`}>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI Knowledge Copilot</h2>
-                <p className="mt-1 text-xs text-gray-500">Ask questions using published Knowledge Base articles.</p>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI Copilot</h2>
+                <p className="mt-1 text-xs text-gray-500">Search your Knowledge Base for support guidance.</p>
               </div>
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">RAG</span>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
             </div>
             <form
               className="mt-4 space-y-3"
@@ -117,7 +123,7 @@ export default function TicketDetailsPage() {
                 onChange={(event) => setKnowledgeQuestion(event.target.value)}
                 rows={3}
                 maxLength={2000}
-                placeholder="Ask how to troubleshoot this issue..."
+                placeholder="Ask Copilot about this issue..."
                 className="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200"
               />
               <button
@@ -125,43 +131,29 @@ export default function TicketDetailsPage() {
                 disabled={knowledgeQuestion.trim().length < 3 || knowledgeMutation.isPending}
                 className="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {knowledgeMutation.isPending ? "Searching Knowledge Base..." : "Ask Copilot"}
+                {knowledgeMutation.isPending ? "Searching..." : "Ask Copilot"}
               </button>
             </form>
             {knowledgeMutation.isError && (
               <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
-                {(knowledgeMutation.error as Error).message || "Knowledge search failed. Please try again."}
+                {(knowledgeMutation.error as Error).message || "Copilot search failed. Please try again."}
               </p>
             )}
             {knowledgeMutation.data && (
-              <div className="mt-4 space-y-3">
-                <div className={`rounded-xl p-3 ${knowledgeMutation.data.has_sufficient_context ? "bg-gray-50 dark:bg-gray-800/70" : "bg-amber-50 dark:bg-amber-500/10"}`}>
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
-                      {knowledgeMutation.data.has_sufficient_context ? "Suggested guidance" : "Not enough knowledge found"}
-                    </span>
-                    {knowledgeMutation.data.model && <span className="text-[10px] text-gray-400">{knowledgeMutation.data.model}</span>}
-                  </div>
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700 dark:text-gray-200">{knowledgeMutation.data.answer}</p>
+              <div className="mt-4 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                    {knowledgeMutation.data.has_sufficient_context ? "Answer ready" : "More research needed"}
+                  </span>
+                  <span className="text-[10px] text-gray-400">{knowledgeMutation.data.sources.length} sources</span>
                 </div>
-                {knowledgeMutation.data.sources.length > 0 && (
-                  <div>
-                    <h3 className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-300">Sources</h3>
-                    <ul className="space-y-2">
-                      {knowledgeMutation.data.sources.map((source) => (
-                        <li key={source.article_id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{source.title}</p>
-                            <span className="shrink-0 text-[10px] text-gray-400">{Math.round(source.similarity * 100)}% match</span>
-                          </div>
-                          {source.category && <p className="mt-1 text-[10px] text-gray-500">{source.category}</p>}
-                          <p className="mt-2 line-clamp-4 text-xs leading-5 text-gray-500 dark:text-gray-400">{source.excerpt}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="text-[10px] leading-4 text-gray-400">AI-generated guidance is a draft for the support agent. Verify the sources and facts before replying to the customer.</p>
+                <button
+                  type="button"
+                  onClick={() => setIsCopilotModalOpen(true)}
+                  className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                >
+                  View AI answer
+                </button>
               </div>
             )}
           </section>
@@ -204,6 +196,89 @@ export default function TicketDetailsPage() {
           <section className={`${panelClass} p-5`}><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>{ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => <li key={entry.id} className="relative border-l border-gray-200 pl-4 dark:border-gray-700"><span className="absolute -left-1 top-1 h-2 w-2 rounded-full bg-brand-500" /><p className="text-xs font-medium text-gray-800 dark:text-gray-200">{entry.from_team?.name ?? "Intake"} → {entry.to_team?.name ?? "Team"}</p>{entry.reason && <p className="mt-1 text-xs text-gray-500">{entry.reason}</p>}<time className="mt-1 block text-[10px] text-gray-400">{dateLabel(entry.created_at)}</time></li>)}</ol> : <p className="mt-3 text-xs text-gray-500">No assignment changes recorded.</p>}</section>
         </aside>
       </div>
+      {isCopilotModalOpen && knowledgeMutation.data && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsCopilotModalOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="copilot-modal-title"
+            className="flex max-h-[min(85vh,820px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+          >
+            <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+              <div>
+                <h2 id="copilot-modal-title" className="text-base font-semibold text-gray-900 dark:text-white">AI Copilot answer</h2>
+                <p className="mt-1 text-xs text-gray-500">
+                  {knowledgeMutation.data.has_sufficient_context ? "Grounded in retrieved sources" : "Insufficient verified context"}
+                  {knowledgeMutation.data.model ? ` · ${knowledgeMutation.data.model}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCopilotModalOpen(false)}
+                aria-label="Close AI Copilot answer"
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-white"
+              >
+                <span aria-hidden="true" className="text-xl leading-none">×</span>
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+              <div className={`rounded-xl p-4 ${knowledgeMutation.data.has_sufficient_context ? "bg-gray-50 dark:bg-gray-800/70" : "bg-amber-50 dark:bg-amber-500/10"}`}>
+                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-gray-700 dark:text-gray-200">{knowledgeMutation.data.answer}</p>
+              </div>
+              {knowledgeMutation.data.sources.length > 0 && (
+                <div>
+                  <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Sources</h3>
+                  <ul className="space-y-3">
+                    {knowledgeMutation.data.sources.map((source) => (
+                      <li key={source.article_id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{source.title}</p>
+                          <span className="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[10px] font-medium text-gray-500 dark:bg-gray-800">{Math.round(source.similarity * 100)}% match</span>
+                        </div>
+                        {source.category && <p className="mt-1 text-xs text-gray-500">{source.category}</p>}
+                        <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-gray-500 dark:text-gray-400">{source.excerpt}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="text-xs leading-5 text-gray-400">AI-generated guidance is a draft for the support agent. Verify the answer and sources before replying to the customer.</p>
+            </div>
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
+              <span role="status" className="text-xs text-gray-500">{copiedCopilotAnswer ? "Answer copied to clipboard." : "Review before sharing with the customer."}</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(knowledgeMutation.data.answer);
+                      setCopiedCopilotAnswer(true);
+                    } catch {
+                      setCopiedCopilotAnswer(false);
+                    }
+                  }}
+                  className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                >
+                  {copiedCopilotAnswer ? "Copied" : "Copy answer"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCopilotModalOpen(false)}
+                  className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
+                >
+                  Close
+                </button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
