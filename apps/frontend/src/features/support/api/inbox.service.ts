@@ -77,7 +77,9 @@ export interface TicketFilters {
   status?: TicketStatus | "";
   priority?: TicketPriority | "";
   team_id?: string;
+  category_id?: string;
   assigned_agent_id?: string;
+  unassigned?: boolean;
   search?: string;
   page?: number;
   page_size?: number;
@@ -95,6 +97,8 @@ export const inboxService = {
     if (filters.status) params.set("status", filters.status);
     if (filters.priority) params.set("priority", filters.priority);
     if (filters.team_id) params.set("team_id", filters.team_id);
+    if (filters.category_id) params.set("category_id", filters.category_id);
+    if (filters.unassigned) params.set("unassigned", "true");
     if (filters.assigned_agent_id) params.set("assigned_agent_id", filters.assigned_agent_id);
     if (filters.search?.trim()) params.set("search", filters.search.trim());
     return apiRequest<TicketList>(`/support/tickets?${params.toString()}`);
