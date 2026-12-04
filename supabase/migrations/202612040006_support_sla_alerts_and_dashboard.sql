@@ -10,7 +10,7 @@ CREATE TABLE support.sla_alerts (
     cycle_number integer NOT NULL DEFAULT 1 CHECK (cycle_number >= 1),
     revision_number integer NOT NULL DEFAULT 1 CHECK (revision_number >= 1),
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE(ticket_id, alert_type, cycle_number, revision_number)
+    UNIQUE(ticket_id, alert_type, cycle_number)
 );
 ALTER TABLE support.sla_alerts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE support.sla_alerts FROM PUBLIC, anon, authenticated;
@@ -91,7 +91,7 @@ BEGIN
             CASE WHEN v_alert.alert_type LIKE 'resolution_%' THEN v_alert.resolution_cycle ELSE 1 END,
             v_alert.sla_revision
         )
-        ON CONFLICT(ticket_id, alert_type, cycle_number, revision_number) DO NOTHING;
+        ON CONFLICT(ticket_id, alert_type, cycle_number) DO NOTHING;
 
         IF NOT FOUND THEN CONTINUE; END IF;
 
