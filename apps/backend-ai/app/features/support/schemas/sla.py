@@ -77,3 +77,19 @@ class TicketSLASummary(BaseModel):
     resolution_consumed_percent: float
     first_response_status: Literal["on_track", "at_risk", "breached", "completed"] | None = None
     resolution_status: Literal["on_track", "at_risk", "breached", "completed"]
+
+
+class BusinessCalendarHolidayUpsertRequest(BaseModel):
+    calendar_id: UUID
+    holiday_date: datetime
+    name: str = Field(min_length=1, max_length=120)
+    is_working_day: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Holiday name cannot be empty.")
+        return normalized
+
