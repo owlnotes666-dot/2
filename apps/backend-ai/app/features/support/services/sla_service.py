@@ -141,7 +141,7 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
             raise HTTPException(status_code=404, detail="Ticket not found.")
         row = client.schema("support").table("ticket_sla").select(
             "ticket_id,calendar_id,policy_id,first_response_due_at,resolution_due_at,"
-            "first_responded_at,resolved_at,created_at,"
+            "first_responded_at,resolved_at,resolution_started_at,created_at,"
             "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays),"
             "policy:sla_policies!ticket_sla_policy_id_fkey(first_response_minutes,resolution_minutes,warning_percent)"
         ).eq("ticket_id", str(ticket_id)).limit(1).execute().data
@@ -203,8 +203,9 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
                 start_at, first_due, first_completed,
                 policy["first_response_minutes"], policy["warning_percent"], calendar, now
             )
+        resolution_started = datetime.fromisoformat(row["resolution_started_at"].replace("Z", "+00:00"))
         resolution_status, resolution_remaining, resolution_consumed = _sla_metric(
-            start_at, resolution_due, resolved,
+            resolution_started, resolution_due, resolved,
             policy["resolution_minutes"], policy["warning_percent"], calendar, now
         )
         return TicketSLASummary(
