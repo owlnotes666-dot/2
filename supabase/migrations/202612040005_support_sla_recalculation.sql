@@ -162,7 +162,8 @@ BEGIN
 END;
 $$;
 
--- Priority/team changes and reopen events are handled by the ticket lifecycle triggers.
+-- Replace the earlier lifecycle trigger so each priority/team change recalculates once.
+DROP TRIGGER IF EXISTS tickets_refresh_sla_policy ON support.tickets;
 DROP TRIGGER IF EXISTS tickets_recalculate_sla_after_change ON support.tickets;
 CREATE TRIGGER tickets_recalculate_sla_after_change
 AFTER UPDATE OF priority, team_id ON support.tickets
