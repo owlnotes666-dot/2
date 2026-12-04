@@ -17,6 +17,18 @@ class SimilarTicketRepository:
             },
         ).execute()
 
+    def get_fingerprints(self, ticket_ids: list[UUID]) -> dict[str, str]:
+        if not ticket_ids:
+            return {}
+        response = self.client.schema("support").rpc(
+            "get_ticket_embedding_fingerprints",
+            {"p_ticket_ids": [str(ticket_id) for ticket_id in ticket_ids]},
+        ).execute()
+        return {
+            str(row["ticket_id"]): str(row["content_fingerprint"])
+            for row in (response.data or [])
+        }
+
     def search(self, ticket_id: UUID, embedding: str, *, match_count: int = 5, threshold: float = 0.55):
         response = self.client.schema("support").rpc(
             "search_similar_tickets",
