@@ -103,11 +103,11 @@ export default function TicketDetailsPage() {
   });
 
   const duplicateReviewMutation = useMutation({
-    mutationFn: ({ similarTicketId, decision }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate" }) => copilotService.reviewDuplicate(ticketId, similarTicketId, decision),
+    mutationFn: ({ similarTicketId, decision, sourceTicketId }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate"; sourceTicketId?: string }) => copilotService.reviewDuplicate(sourceTicketId ?? ticketId, similarTicketId, decision),
     onSuccess: async (_, variables) => {
       setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Duplicate relationship saved. Ticket status and messages were not changed." : "Duplicate relationship removed or AI recommendation rejected.");
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["support-ticket-duplicate-relationships", ticketId] }),
+        queryClient.invalidateQueries({ queryKey: ["support-ticket-duplicate-relationships"] }),
         queryClient.invalidateQueries({ queryKey: ["support-ticket", ticketId] }),
         queryClient.invalidateQueries({ queryKey: ["support-tickets"] }),
         queryClient.invalidateQueries({ queryKey: ["support-inbox-duplicate-relationships"] }),
@@ -453,7 +453,7 @@ export default function TicketDetailsPage() {
               )}
               {duplicateTickets.length > 0 && (
                 <ul className="mt-3 space-y-2">
-                  {duplicateTickets.map((item) => <li key={item.related_ticket_id} className="rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70"><Link href={"/inbox/" + item.related_ticket_id} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">#{item.related_ticket_number} · {item.related_subject}</Link></li>)}
+                  {duplicateTickets.map((item) => <li key={item.related_ticket_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70"><Link href={"/inbox/" + item.related_ticket_id} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">#{item.related_ticket_number} · {item.related_subject}</Link><button type="button" onClick={() => duplicateReviewMutation.mutate({ sourceTicketId: item.related_ticket_id, similarTicketId: ticketId, decision: "not_duplicate" })} disabled={duplicateReviewMutation.isPending} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-300">Remove link</button></li>)}
                 </ul>
               )}
               {duplicateNotice && <p role="status" className="mt-3 text-xs text-gray-600 dark:text-gray-300">{duplicateNotice}</p>}
