@@ -7,7 +7,11 @@ from fastapi import HTTPException, status
 
 from app.core.dependencies.support_auth import SupportUser
 from app.core.supabase import get_supabase_user_client
-from app.features.support.services.business_hours import BusinessCalendar, business_minutes_between
+from app.features.support.services.business_hours import (
+    BusinessCalendar,
+    business_minutes_between,
+    default_holidays,
+)
 from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
     BusinessCalendarUpsertRequest,
@@ -156,13 +160,30 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
         ).eq("calendar_id", row["calendar_id"]).gte("holiday_date", start_date).lte(
             "holiday_date", end_date
         ).execute().data or []
+        configured_holidays = {
+            date.fromisoformat(item["holiday_date"]): item
+            for item in holiday_rows
+        }
+        # National holidays are defaults, not hard-coded exclusions: admins
+        # can override any date through the calendar holiday editor.
+        default_dates: set[date] = set()
+        if calendar_row["code"] in {"europe", "usa"}:
+            for year in range(start_at.astimezone(zone).year, end_date_year := max(
+                now, datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))
+            ).astimezone(zone).year + 1):
+                default_dates.update(default_holidays(calendar_row["code"], year))
         holidays = frozenset(
-            date.fromisoformat(item["holiday_date"])
-            for item in holiday_rows if not item["is_working_day"]
+            (default_dates - {
+                day for day, item in configured_holidays.items()
+                if item["is_working_day"]
+            }) | {
+                day for day, item in configured_holidays.items()
+                if not item["is_working_day"]
+            }
         )
         working_overrides = frozenset(
-            date.fromisoformat(item["holiday_date"])
-            for item in holiday_rows if item["is_working_day"]
+            day for day, item in configured_holidays.items()
+            if item["is_working_day"]
         )
         calendar = BusinessCalendar(
             code=calendar_row["code"], timezone=calendar_row["timezone"],
