@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, slaService, Ticket, TicketFilters, TicketPriority, TicketStatus, TicketSLASummary, SLAMonitoringStatus } from "@/features/support/api/inbox.service";
 
 const statusLabels: Record<TicketStatus, string> = { open: "Open", in_progress: "In progress", pending: "Pending", resolved: "Resolved", closed: "Closed" };
@@ -72,6 +72,9 @@ export default function InboxPage() {
   const requestFilters = useMemo(() => ({ ...filters, page, page_size: 15 }), [filters, page]);
   const ticketsQuery = useQuery({ queryKey: ["support-tickets", requestFilters], queryFn: () => inboxService.listTickets(requestFilters), enabled: filtersRestored, placeholderData: (previous) => previous });
   const data = ticketsQuery.data;
+  const pageTicketIds = (data?.items ?? []).map((ticket) => ticket.id);
+  const inboxSlaQuery = useQuery({ queryKey: ["support-inbox-sla", pageTicketIds], queryFn: () => slaService.getInboxSummaries(pageTicketIds), enabled: pageTicketIds.length > 0, staleTime: 30_000, retry: 1 });
+  const slaByTicket = new Map((inboxSlaQuery.data ?? []).map((summary) => [summary.ticket_id, summary as TicketSLASummary]));
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.page_size ?? 15)));
   const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => { const next = { ...old, [key]: value }; if (key === "assigned_agent_id" && value) { next.view = "team"; next.unassigned = false; } if (key === "unassigned" && value) { next.view = "team"; next.assigned_agent_id = ""; } if (key === "view" && value === "mine") { next.assigned_agent_id = ""; next.unassigned = false; } return next; }); setPage(1); setSelected([]); };
   const applySearch = (event: FormEvent) => { event.preventDefault(); updateFilter("search", searchInput.trim()); };
