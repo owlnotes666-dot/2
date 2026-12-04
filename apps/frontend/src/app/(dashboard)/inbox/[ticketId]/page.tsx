@@ -560,8 +560,7 @@ export default function TicketDetailsPage() {
                 </article>
               ))}
             </div>
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
-              <span role="status" className="text-xs text-gray-500">{duplicateNotice}</span>
+            <footer className="flex justify-end border-t border-gray-100 px-5 py-4 dark:border-gray-800">
               <button type="button" onClick={() => setIsSimilarTicketsModalOpen(false)} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Close</button>
             </footer>
           </section>
