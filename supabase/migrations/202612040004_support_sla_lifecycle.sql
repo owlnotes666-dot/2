@@ -214,7 +214,6 @@ BEGIN
     ON CONFLICT (ticket_id) DO NOTHING;
 END;
 $;
-
 CREATE OR REPLACE FUNCTION support.initialize_ticket_sla()
 RETURNS trigger
 LANGUAGE plpgsql
