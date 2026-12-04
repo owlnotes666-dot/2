@@ -93,3 +93,14 @@ class BusinessCalendarHolidayUpsertRequest(BaseModel):
             raise ValueError("Holiday name cannot be empty.")
         return normalized
 
+
+
+class InboxSLASummaryRequest(BaseModel):
+    ticket_ids: list[UUID] = Field(min_length=1, max_length=50)
+
+    @field_validator("ticket_ids")
+    @classmethod
+    def unique_ticket_ids(cls, value: list[UUID]) -> list[UUID]:
+        if len(set(value)) != len(value):
+            raise ValueError("Ticket IDs must be unique.")
+        return value
