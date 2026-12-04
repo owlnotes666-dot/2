@@ -16,6 +16,8 @@ class SimilarTicketItem(BaseModel):
     duplicate_probability: float = Field(ge=0, le=1)
     confidence: Literal["low", "medium", "high"]
     rationale: str
+    problem_summary: str
+    solution_summary: str
     created_at: datetime
 
 
