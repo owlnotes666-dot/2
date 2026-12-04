@@ -60,6 +60,15 @@ export interface IntelligentRoutingAnalysis {
 }
 
 export const copilotService = {
+  findSimilarTickets(ticketId: string) {
+    return apiRequest<SimilarTicketAnalysis>(`/support/tickets/${ticketId}/similar-tickets`, { method: "POST" });
+  },
+  reviewDuplicate(ticketId: string, similarTicketId: string, decision: "confirmed_duplicate" | "not_duplicate") {
+    return apiRequest<DuplicateReview>(`/support/tickets/${ticketId}/duplicate-review`, {
+      method: "POST",
+      body: JSON.stringify({ similar_ticket_id: similarTicketId, decision }),
+    });
+  },
   analyzeTicketRouting(ticketId: string) {
     return apiRequest<IntelligentRoutingAnalysis>(`/support/tickets/${ticketId}/routing-analysis`, {
       method: "POST",
@@ -77,3 +86,33 @@ export const copilotService = {
     });
   },
 };
+
+export interface SimilarTicketItem {
+  ticket_id: string;
+  ticket_number: number;
+  subject: string;
+  status: string;
+  priority: string;
+  team_name: string | null;
+  similarity: number;
+  duplicate_probability: number;
+  confidence: "low" | "medium" | "high";
+  rationale: string;
+  created_at: string;
+}
+
+export interface SimilarTicketAnalysis {
+  source_ticket_id: string;
+  items: SimilarTicketItem[];
+  indexed: boolean;
+  model: string;
+}
+
+export interface DuplicateReview {
+  id: string;
+  ticket_id: string;
+  similar_ticket_id: string;
+  decision: "confirmed_duplicate" | "not_duplicate";
+  created_by: string;
+  created_at: string;
+}
