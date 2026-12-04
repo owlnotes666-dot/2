@@ -652,7 +652,8 @@ export default function TicketDetailsPage() {
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket risk</h3>
                   <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${routingMutation.data.risk.level === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : routingMutation.data.risk.level === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"}`}>{routingMutation.data.risk.level} risk</span>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-4">
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div><p className="text-xs text-gray-500">SLA breach probability</p><p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.breach_probability * 100)}%</p></div>
                   <div><p className="text-xs text-gray-500">Escalation likelihood</p><p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.escalation_likelihood * 100)}%</p></div>
                   <div><p className="text-xs text-gray-500">Delay risk</p><p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.delay_risk * 100)}%</p></div>
                 </div>
