@@ -1,6 +1,6 @@
 import logging
 from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -13,6 +13,7 @@ from app.features.support.services.business_hours import BusinessCalendar, busin
     SLAPolicyResponse,
     SLAPolicyUpsertRequest,
     TeamBusinessCalendarRequest,
+    BusinessCalendarHolidayUpsertRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,10 @@ def list_sla_configuration(user: SupportUser):
 
 
 def upsert_business_calendar(user: SupportUser, payload: BusinessCalendarUpsertRequest):
+    try:
+        ZoneInfo(payload.timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail="Timezone must be a valid IANA timezone.") from None
     try:
         data = _rpc(_client(user), "admin_upsert_business_calendar", {
             "p_code": payload.code,
@@ -192,3 +197,19 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
     except Exception:
         logger.exception("Unable to calculate ticket SLA summary.")
         raise HTTPException(status_code=503, detail="Unable to retrieve ticket SLA.") from None
+
+
+def upsert_business_calendar_holiday(user: SupportUser, payload: BusinessCalendarHolidayUpsertRequest):
+    try:
+        data = _rpc(_client(user), "admin_upsert_business_calendar_holiday", {
+            "p_calendar_id": str(payload.calendar_id),
+            "p_holiday_date": payload.holiday_date.isoformat(),
+            "p_name": payload.name,
+            "p_is_working_day": payload.is_working_day,
+        })
+        if not data:
+            raise RuntimeError("Holiday RPC returned no row.")
+        return data
+    except Exception:
+        logger.exception("Unable to save business calendar holiday.")
+        raise HTTPException(status_code=503, detail="Unable to save business calendar holiday.") from None
