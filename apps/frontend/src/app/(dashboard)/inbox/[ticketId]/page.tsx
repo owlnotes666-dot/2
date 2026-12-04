@@ -241,17 +241,16 @@ export default function TicketDetailsPage() {
             <button type="button" onClick={() => similarTicketsMutation.mutate()} disabled={similarTicketsMutation.isPending}
               className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
               {similarTicketsMutation.isPending ? "Searching similar tickets..." : similarTicketsMutation.data ? "Refresh similar tickets" : "Find similar tickets"}
-                      {similarTicketsMutation.data && (
+            </button>
+            {duplicateNotice && <p role="status" className="mt-3 text-xs text-gray-600 dark:text-gray-300">{duplicateNotice}</p>}
+            {similarTicketsMutation.data && (
               <div className="mt-4 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">Similar ticket analysis ready</span>
                   <span className="text-[10px] text-gray-400">{similarTicketsMutation.data.items.length} matches</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsSimilarTicketsModalOpen(true)}
-                  className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-brand-500/10"
-                >
+                <button type="button" onClick={() => setIsSimilarTicketsModalOpen(true)}
+                  className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-brand-500/10">
                   View similar & duplicate analysis
                 </button>
               </div>
