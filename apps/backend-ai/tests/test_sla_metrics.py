@@ -87,3 +87,35 @@ def test_sla_metric_marks_on_time_completion_as_completed():
     assert status == "completed"
     assert remaining == 0
     assert consumed == 50.0
+
+
+def test_calendar_schema_accepts_iana_timezone_and_rejects_unknown_zone():
+    import pytest
+    from pydantic import ValidationError
+    from app.features.support.schemas.sla import BusinessCalendarUpsertRequest
+
+    payload = {
+        "code": "custom",
+        "name": "Custom calendar",
+        "timezone": "Europe/Berlin",
+        "workdays": [1, 2, 3, 4, 5],
+        "opens_at": "09:00",
+        "closes_at": "17:00",
+    }
+    assert BusinessCalendarUpsertRequest.model_validate(payload).timezone == "Europe/Berlin"
+    with pytest.raises(ValidationError):
+        BusinessCalendarUpsertRequest.model_validate({**payload, "timezone": "Mars/Olympus"})
+
+
+def test_inbox_sla_request_requires_unique_bounded_ticket_ids():
+    import pytest
+    from uuid import uuid4
+    from pydantic import ValidationError
+    from app.features.support.schemas.sla import InboxSLASummaryRequest
+
+    ticket_id = uuid4()
+    assert InboxSLASummaryRequest(ticket_ids=[ticket_id]).ticket_ids == [ticket_id]
+    with pytest.raises(ValidationError):
+        InboxSLASummaryRequest(ticket_ids=[ticket_id, ticket_id])
+    with pytest.raises(ValidationError):
+        InboxSLASummaryRequest(ticket_ids=[uuid4() for _ in range(51)])
