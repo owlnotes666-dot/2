@@ -173,7 +173,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
     v_calendar_id uuid;
     v_policy support.sla_policies;
@@ -213,7 +213,7 @@ BEGIN
     )
     ON CONFLICT (ticket_id) DO NOTHING;
 END;
-$;
+$$;
 CREATE OR REPLACE FUNCTION support.initialize_ticket_sla()
 RETURNS trigger
 LANGUAGE plpgsql
