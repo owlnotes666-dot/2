@@ -3,12 +3,14 @@
 
 CREATE TABLE IF NOT EXISTS support.ticket_duplicate_review_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    review_id uuid NOT NULL REFERENCES support.ticket_duplicate_reviews(id) ON DELETE RESTRICT,
-    ticket_id uuid NOT NULL REFERENCES support.tickets(id) ON DELETE CASCADE,
-    similar_ticket_id uuid NOT NULL REFERENCES support.tickets(id) ON DELETE CASCADE,
+    -- UUID snapshots intentionally have no foreign keys so audit history survives
+    -- ticket/profile cleanup and cannot block deletion of operational records.
+    review_id uuid NOT NULL,
+    ticket_id uuid NOT NULL,
+    similar_ticket_id uuid NOT NULL,
     previous_decision text,
     decision text NOT NULL CHECK (decision IN ('confirmed_duplicate', 'not_duplicate')),
-    changed_by uuid NOT NULL REFERENCES support.profiles(id),
+    changed_by uuid NOT NULL,
     changed_at timestamptz NOT NULL DEFAULT now()
 );
 
