@@ -5,6 +5,46 @@ ALTER TABLE support.ticket_sla
     ADD COLUMN resolution_cycle integer NOT NULL DEFAULT 1 CHECK (resolution_cycle >= 1),
     ADD COLUMN sla_revision integer NOT NULL DEFAULT 1 CHECK (sla_revision >= 1);
 
+-- A reopened ticket starts a new resolution SLA cycle. Incrementing the cycle
+-- allows a new warning/breach notification without duplicating prior history.
+CREATE OR REPLACE FUNCTION support.capture_ticket_resolution()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+    IF NEW.status::text IN ('resolved', 'closed') THEN
+        UPDATE support.ticket_sla
+        SET resolved_at = COALESCE(resolved_at, now()),
+            resolution_breached_at = CASE
+                WHEN COALESCE(resolved_at, now()) > resolution_due_at
+                THEN COALESCE(resolution_breached_at, COALESCE(resolved_at, now()))
+                ELSE resolution_breached_at
+            END,
+            updated_at = now()
+        WHERE ticket_id = NEW.id;
+    ELSIF OLD.status::text IN ('resolved', 'closed') THEN
+        UPDATE support.ticket_sla s
+        SET resolved_at = NULL,
+            resolution_started_at = now(),
+            resolution_due_at = support.add_business_minutes(
+                now(),
+                (SELECT p.resolution_minutes FROM support.sla_policies p WHERE p.id = s.policy_id),
+                s.calendar_id
+            ),
+            resolution_breached_at = NULL,
+            resolution_cycle = resolution_cycle + 1,
+            sla_revision = sla_revision + 1,
+            updated_at = now()
+        WHERE ticket_id = NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$;
+ALTER FUNCTION support.capture_ticket_resolution() OWNER TO postgres;
+REVOKE ALL ON FUNCTION support.capture_ticket_resolution() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION support.recalculate_ticket_sla(p_ticket_id uuid)
 RETURNS void
 LANGUAGE plpgsql
