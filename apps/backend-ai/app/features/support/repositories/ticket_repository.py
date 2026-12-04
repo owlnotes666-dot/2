@@ -106,10 +106,87 @@ class TicketRepository:
             query = query.is_("assigned_agent_id", "null")
 
         if search:
-            if search.isdigit():
-                query = query.eq("ticket_number", int(search))
+            term = search.strip()
+            if term.isdigit():
+                query = query.eq("ticket_number", int(term))
             else:
-                query = query.ilike("subject", f"%{search}%")
+                pattern = f"%{term}%"
+                matching_ticket_ids: set[str] = set()
+
+                subject_matches = (
+                    self.client.schema("support")
+                    .table("tickets")
+                    .select("id")
+                    .ilike("subject", pattern)
+                    .execute()
+                )
+                matching_ticket_ids.update(
+                    item["id"] for item in (subject_matches.data or [])
+                )
+
+                customer_matches = (
+                    self.client.schema("support")
+                    .table("customers")
+                    .select("id")
+                    .or_(f"full_name.ilike.{pattern},email.ilike.{pattern}")
+                    .execute()
+                )
+                customer_ids = [
+                    item["id"] for item in (customer_matches.data or [])
+                ]
+                if customer_ids:
+                    customer_ticket_matches = (
+                        self.client.schema("support")
+                        .table("tickets")
+                        .select("id")
+                        .in_("customer_id", customer_ids)
+                        .execute()
+                    )
+                    matching_ticket_ids.update(
+                        item["id"] for item in (customer_ticket_matches.data or [])
+                    )
+
+                message_matches = (
+                    self.client.schema("support")
+                    .table("messages")
+                    .select("conversation_id")
+                    .ilike("content", pattern)
+                    .execute()
+                )
+                conversation_ids = list({
+                    item["conversation_id"]
+                    for item in (message_matches.data or [])
+                })
+                if conversation_ids:
+                    conversation_matches = (
+                        self.client.schema("support")
+                        .table("conversations")
+                        .select("ticket_id")
+                        .in_("id", conversation_ids)
+                        .execute()
+                    )
+                    matching_ticket_ids.update(
+                        item["ticket_id"]
+                        for item in (conversation_matches.data or [])
+                    )
+
+                if not matching_ticket_ids:
+                    return (
+                        self.client.schema("support")
+                        .table("tickets")
+                        .select(
+                            "id, ticket_number, subject, status, priority, source, "
+                            "created_at, updated_at, assigned_agent_id, "
+                            "customer:customers!tickets_customer_id_fkey(id, full_name, email), "
+                            "team:teams!tickets_team_id_fkey(id, name), "
+                            "category:ticket_categories!tickets_category_id_fkey(id, name)",
+                            count="exact",
+                        )
+                        .eq("id", "00000000-0000-0000-0000-000000000000")
+                        .range(0, 0)
+                        .execute()
+                    )
+                query = query.in_("id", list(matching_ticket_ids))
 
         start = (page - 1) * page_size
         end = start + page_size - 1
