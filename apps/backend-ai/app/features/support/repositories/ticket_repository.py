@@ -107,10 +107,12 @@ class TicketRepository:
 
         if search:
             term = search.strip()
+            pattern = f"%{term}%"
             if term.isdigit():
-                query = query.eq("ticket_number", int(term))
+                query = query.or_(
+                    f"ticket_number.eq.{int(term)},subject.ilike.{pattern}"
+                )
             else:
-                pattern = f"%{term}%"
                 matching_ticket_ids: set[str] = set()
 
                 subject_matches = (
