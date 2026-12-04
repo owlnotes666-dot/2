@@ -78,7 +78,7 @@ RETURNS TABLE (ticket_id uuid, content_fingerprint text)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
     IF auth.uid() IS NULL OR NOT EXISTS (
         SELECT 1 FROM support.profiles p
@@ -97,7 +97,7 @@ BEGIN
     WHERE e.ticket_id = ANY(p_ticket_ids)
       AND support.can_access_ticket(e.ticket_id);
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION support.search_similar_tickets(
     p_source_ticket_id uuid,
