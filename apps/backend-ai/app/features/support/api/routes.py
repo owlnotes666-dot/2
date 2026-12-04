@@ -77,6 +77,7 @@ from app.features.support.schemas.routing import IntelligentRoutingAnalysisRespo
 from app.features.support.schemas.similar_tickets import (
     DuplicateReviewRequest,
     DuplicateReviewResponse,
+    DuplicateRelationshipsResponse,
     SimilarTicketAnalysisResponse,
     SimilarTicketIndexResponse,
 )
@@ -84,6 +85,7 @@ from app.features.support.services.similar_ticket_service import (
     analyze_similar_tickets,
     index_similar_tickets,
     review_duplicate_ticket,
+    get_duplicate_relationships,
 )
 from app.features.support.services.routing_service import analyze_ticket_routing
 from app.features.support.schemas.copilot import (
@@ -406,6 +408,17 @@ def get_support_customer_ticket_history(
     return list_customer_ticket_history(
         current_user, ticket_id, page=page, page_size=page_size
     )
+
+
+@router.get(
+    "/tickets/duplicate-relationships",
+    response_model=DuplicateRelationshipsResponse,
+)
+def get_support_duplicate_relationships(
+    ticket_ids: Annotated[list[UUID], Query()],
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_duplicate_relationships(current_user, ticket_ids)
 
 
 @router.get(
