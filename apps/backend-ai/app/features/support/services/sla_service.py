@@ -168,9 +168,10 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
         # can override any date through the calendar holiday editor.
         default_dates: set[date] = set()
         if calendar_row["code"] in {"europe", "usa"}:
-            for year in range(start_at.astimezone(zone).year, end_date_year := max(
-                now, datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))
-            ).astimezone(zone).year + 1):
+            deadline_year = datetime.fromisoformat(
+                row["resolution_due_at"].replace("Z", "+00:00")
+            ).astimezone(zone).year
+            for year in range(start_at.astimezone(zone).year, deadline_year + 1):
                 default_dates.update(default_holidays(calendar_row["code"], year))
         holidays = frozenset(
             (default_dates - {
