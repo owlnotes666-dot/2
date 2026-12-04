@@ -255,19 +255,113 @@ def get_sla_dashboard_metrics(user: SupportUser):
 
 
 def get_inbox_sla_summaries(user: SupportUser, ticket_ids: list[UUID]):
-    """Return SLA summaries for a bounded inbox page in one API round trip."""
-    if not ticket_ids or len(ticket_ids) > 50:
-        raise HTTPException(status_code=422, detail="Provide between 1 and 50 ticket IDs.")
-    # The per-ticket calculator continues to enforce ticket and SLA RLS through
-    # the caller's JWT. Missing/inaccessible tickets are omitted, never exposed.
-    summaries = []
-    for ticket_id in ticket_ids:
-        try:
-            summary = get_ticket_sla_summary(user, ticket_id)
-        except HTTPException as exc:
-            if exc.status_code == 404:
-                continue
-            raise
-        if summary is not None:
-            summaries.append(summary)
-    return summaries
+    """Calculate one inbox page using batched, RLS-scoped PostgREST reads."""
+    if not ticket_ids or len(ticket_ids) > 50 or len(set(ticket_ids)) != len(ticket_ids):
+        raise HTTPException(status_code=422, detail="Provide 1 to 50 unique ticket IDs.")
+
+    from app.features.support.schemas.sla import TicketSLASummary
+
+    try:
+        client = _client(user)
+        visible = client.schema("support").table("tickets").select("id").in_(
+            "id", [str(ticket_id) for ticket_id in ticket_ids]
+        ).execute().data or []
+        visible_ids = [row["id"] for row in visible]
+        if not visible_ids:
+            return []
+
+        rows = client.schema("support").table("ticket_sla").select(
+            "ticket_id,calendar_id,policy_id,first_response_due_at,resolution_due_at,"
+            "first_responded_at,resolved_at,resolution_started_at,created_at,"
+            "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays),"
+            "policy:sla_policies!ticket_sla_policy_id_fkey(first_response_minutes,resolution_minutes,warning_percent)"
+        ).in_("ticket_id", visible_ids).execute().data or []
+        if not rows:
+            return []
+
+        now = datetime.now(timezone.utc)
+        calendar_ids = list({row["calendar_id"] for row in rows})
+        zones = {row["calendar_id"]: ZoneInfo(row["calendar"]["timezone"]) for row in rows}
+        starts = [
+            datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
+            for row in rows
+        ]
+        dues = [
+            datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))
+            for row in rows
+        ]
+        local_start = min(
+            starts[i].astimezone(zones[rows[i]["calendar_id"]]).date() - timedelta(days=1)
+            for i in range(len(rows))
+        )
+        local_end = max(
+            max(now, dues[i]).astimezone(zones[rows[i]["calendar_id"]]).date() + timedelta(days=2)
+            for i in range(len(rows))
+        )
+        holiday_rows = client.schema("support").table("business_calendar_holidays").select(
+            "calendar_id,holiday_date,is_working_day"
+        ).in_("calendar_id", calendar_ids).gte("holiday_date", local_start.isoformat()).lte(
+            "holiday_date", local_end.isoformat()
+        ).execute().data or []
+        holidays_by_calendar: dict[str, dict[date, dict]] = {}
+        for item in holiday_rows:
+            holidays_by_calendar.setdefault(item["calendar_id"], {})[
+                date.fromisoformat(item["holiday_date"])
+            ] = item
+
+        summaries = []
+        for row in rows:
+            calendar_row, policy = row["calendar"], row["policy"]
+            zone = zones[row["calendar_id"]]
+            start_at = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
+            resolution_due = datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))
+            first_due = datetime.fromisoformat(row["first_response_due_at"].replace("Z", "+00:00")) if row["first_response_due_at"] else None
+            first_completed = datetime.fromisoformat(row["first_responded_at"].replace("Z", "+00:00")) if row["first_responded_at"] else None
+            resolved = datetime.fromisoformat(row["resolved_at"].replace("Z", "+00:00")) if row["resolved_at"] else None
+            resolution_started = datetime.fromisoformat(row["resolution_started_at"].replace("Z", "+00:00"))
+            configured = holidays_by_calendar.get(row["calendar_id"], {})
+            default_dates: set[date] = set()
+            if calendar_row["code"] in {"europe", "usa"}:
+                last_year = max(now, resolution_due).astimezone(zone).year
+                for year in range(start_at.astimezone(zone).year, last_year + 1):
+                    default_dates.update(default_holidays(calendar_row["code"], year))
+            holidays = frozenset(
+                (default_dates - {day for day, item in configured.items() if item["is_working_day"]})
+                | {day for day, item in configured.items() if not item["is_working_day"]}
+            )
+            working_overrides = frozenset(
+                day for day, item in configured.items() if item["is_working_day"]
+            )
+            calendar = BusinessCalendar(
+                code=calendar_row["code"], timezone=calendar_row["timezone"],
+                opens_at=time.fromisoformat(calendar_row["opens_at"]),
+                closes_at=time.fromisoformat(calendar_row["closes_at"]),
+                workdays=frozenset(calendar_row["workdays"]),
+                holidays=holidays, working_day_overrides=working_overrides,
+            )
+            first_status = first_remaining = first_consumed = None
+            if first_due is not None:
+                first_status, first_remaining, first_consumed = _sla_metric(
+                    start_at, first_due, first_completed, policy["first_response_minutes"],
+                    policy["warning_percent"], calendar, now
+                )
+            resolution_status, resolution_remaining, resolution_consumed = _sla_metric(
+                resolution_started, resolution_due, resolved, policy["resolution_minutes"],
+                policy["warning_percent"], calendar, now
+            )
+            summaries.append(TicketSLASummary(
+                ticket_id=UUID(row["ticket_id"]), calendar_id=UUID(row["calendar_id"]),
+                policy_id=UUID(row["policy_id"]), first_response_due_at=first_due,
+                resolution_due_at=resolution_due, first_responded_at=first_completed,
+                resolved_at=resolved, first_response_remaining_minutes=first_remaining,
+                resolution_remaining_minutes=resolution_remaining,
+                first_response_consumed_percent=first_consumed,
+                resolution_consumed_percent=resolution_consumed,
+                first_response_status=first_status, resolution_status=resolution_status,
+            ))
+        return summaries
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Unable to calculate inbox SLA summaries.")
+        raise HTTPException(status_code=503, detail="Unable to retrieve inbox SLA summaries.") from None
