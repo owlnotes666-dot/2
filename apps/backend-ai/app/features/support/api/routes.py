@@ -31,6 +31,7 @@ from app.features.support.schemas.sla import (
 )
 from app.features.support.services.sla_service import (
     get_ticket_sla_summary,
+    get_sla_dashboard_metrics,
     list_sla_configuration,
     set_team_business_calendar,
     upsert_business_calendar,
@@ -649,6 +650,13 @@ async def post_ticket_smart_replies(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await generate_smart_reply_suggestions(current_user, ticket_id)
+
+
+@router.get("/sla/dashboard")
+def get_support_sla_dashboard(
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return get_sla_dashboard_metrics(current_user)
 
 
 @router.get("/sla/configuration")
