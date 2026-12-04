@@ -28,6 +28,7 @@ export default function TicketDetailsPage() {
   const [isSmartReplyModalOpen, setIsSmartReplyModalOpen] = useState(false);
   const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);
   const [isSimilarTicketsModalOpen, setIsSimilarTicketsModalOpen] = useState(false);
+  const [isActivityTimelineModalOpen, setIsActivityTimelineModalOpen] = useState(false);
   const [duplicateNotice, setDuplicateNotice] = useState("");
   const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
@@ -510,7 +511,12 @@ export default function TicketDetailsPage() {
             </button>
             {teamsQuery.isError && <p className="mt-2 text-xs text-red-500">Could not load teams: {(teamsQuery.error as Error).message}</p>}
           </section>
-          <ActivityTimeline events={ticket.activity_events ?? []} />
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-center justify-between gap-3">
+              <div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Activity timeline</h2><p className="mt-1 text-xs text-gray-500">Review ticket changes and system events.</p></div>
+              <button type="button" onClick={() => setIsActivityTimelineModalOpen(true)} className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Open timeline</button>
+            </div>
+          </section>
           <section className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Assignment history</h2>
             {ticket.assignment_history.length ? <ol className="mt-4 space-y-4">{ticket.assignment_history.map((entry) => (
@@ -525,6 +531,14 @@ export default function TicketDetailsPage() {
           </section>
         </aside>
       </div>
+      {isActivityTimelineModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsActivityTimelineModalOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="activity-timeline-title" className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900">
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 id="activity-timeline-title" className="text-base font-semibold text-gray-900 dark:text-white">Activity timeline</h2><button type="button" onClick={() => setIsActivityTimelineModalOpen(false)} className="rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">Close</button></div>
+            <ActivityTimeline events={ticket.activity_events ?? []} />
+          </section>
+        </div>
+      )}
       {isSimilarTicketsModalOpen && similarTicketsMutation.data && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
