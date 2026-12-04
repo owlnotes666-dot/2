@@ -25,6 +25,8 @@ export default function InboxPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [filtersRestored, setFiltersRestored] = useState(false);
+  const [activeSavedViewId, setActiveSavedViewId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
@@ -38,8 +40,27 @@ export default function InboxPage() {
   const [bulkError, setBulkError] = useState("");
 
   useEffect(() => {
-    try { const raw = localStorage.getItem("support-inbox-saved-views"); if (raw) setSavedViews(JSON.parse(raw)); } catch { /* ignore invalid local preferences */ }
+    try {
+      const saved = localStorage.getItem("support-inbox-saved-views");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setSavedViews(parsed);
+      }
+      const rawFilters = sessionStorage.getItem("support-inbox-filters");
+      if (rawFilters) {
+        const restored = JSON.parse(rawFilters);
+        if (restored && typeof restored === "object") {
+          setFilters({ ...emptyFilters, ...restored.filters });
+          setSearchInput(restored.filters?.search ?? "");
+          setPage(Number.isInteger(restored.page) && restored.page > 0 ? restored.page : 1);
+        }
+      }
+    } catch { /* ignore invalid local preferences */ }
+    finally { setFiltersRestored(true); }
   }, []);
+  useEffect(() => {
+    if (filtersRestored) sessionStorage.setItem("support-inbox-filters", JSON.stringify({ filters, page }));
+  }, [filters, page, filtersRestored]);
   const persistViews = (next: SavedView[]) => { setSavedViews(next); localStorage.setItem("support-inbox-saved-views", JSON.stringify(next)); };
   const profileQuery = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
   const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
@@ -61,10 +82,17 @@ export default function InboxPage() {
   const saveCurrentView = () => {
     const name = viewName.trim(); if (!name) return;
     const entry: SavedView = { id: crypto.randomUUID(), name, filters: { ...filters } };
-    persistViews([...savedViews, entry]); setViewName("");
+    persistViews([...savedViews, entry]); setActiveSavedViewId(entry.id); setViewName("");
   };
-  const applySavedView = (item: SavedView) => { setFilters({ ...emptyFilters, ...item.filters }); setSearchInput(item.filters.search ?? ""); setPage(1); setSelected([]); };
-  const deleteSavedView = (id: string) => persistViews(savedViews.filter((item) => item.id !== id));
+  const applySavedView = (item: SavedView) => { setActiveSavedViewId(item.id); setFilters({ ...emptyFilters, ...item.filters }); setSearchInput(item.filters.search ?? ""); setPage(1); setSelected([]); };
+  const updateSavedView = () => {
+    if (!activeSavedViewId) return;
+    persistViews(savedViews.map((item) => item.id === activeSavedViewId ? { ...item, filters: { ...filters } } : item));
+  };
+  const deleteSavedView = (id: string) => {
+    persistViews(savedViews.filter((item) => item.id !== id));
+    if (activeSavedViewId === id) setActiveSavedViewId(null);
+  };
   const runBulkUpdate = async () => {
     if (!selected.length || (!bulkStatus && !bulkPriority && !bulkAgent && !bulkTeam)) return;
     setBulkBusy(true); setBulkError("");
