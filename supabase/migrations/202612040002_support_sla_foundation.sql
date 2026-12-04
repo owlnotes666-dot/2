@@ -123,29 +123,61 @@ GRANT SELECT ON TABLE support.business_calendars,
 GRANT SELECT ON TABLE support.ticket_sla,
     support.sla_escalation_history TO authenticated;
 
-CREATE POLICY business_calendars_read_authenticated
+-- SLA configuration and operational data are visible only to active Support staff.
+-- Customers use their public ticket APIs and must not read internal SLA clocks.
+CREATE POLICY business_calendars_read_support_staff
 ON support.business_calendars FOR SELECT TO authenticated
-USING (auth.uid() IS NOT NULL);
+USING (EXISTS (
+    SELECT 1 FROM support.profiles p
+    WHERE p.id = auth.uid() AND p.is_active = true
+      AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+));
 
-CREATE POLICY business_calendar_holidays_read_authenticated
+CREATE POLICY business_calendar_holidays_read_support_staff
 ON support.business_calendar_holidays FOR SELECT TO authenticated
-USING (auth.uid() IS NOT NULL);
+USING (EXISTS (
+    SELECT 1 FROM support.profiles p
+    WHERE p.id = auth.uid() AND p.is_active = true
+      AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+));
 
-CREATE POLICY team_business_calendars_read_authenticated
+CREATE POLICY team_business_calendars_read_support_staff
 ON support.team_business_calendars FOR SELECT TO authenticated
-USING (auth.uid() IS NOT NULL);
+USING (EXISTS (
+    SELECT 1 FROM support.profiles p
+    WHERE p.id = auth.uid() AND p.is_active = true
+      AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+));
 
-CREATE POLICY sla_policies_read_authenticated
+CREATE POLICY sla_policies_read_support_staff
 ON support.sla_policies FOR SELECT TO authenticated
-USING (auth.uid() IS NOT NULL);
+USING (EXISTS (
+    SELECT 1 FROM support.profiles p
+    WHERE p.id = auth.uid() AND p.is_active = true
+      AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+));
 
 CREATE POLICY ticket_sla_read_accessible
 ON support.ticket_sla FOR SELECT TO authenticated
-USING (support.can_access_ticket(ticket_id));
+USING (
+    support.can_access_ticket(ticket_id)
+    AND EXISTS (
+        SELECT 1 FROM support.profiles p
+        WHERE p.id = auth.uid() AND p.is_active = true
+          AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+    )
+);
 
 CREATE POLICY sla_escalation_history_read_accessible
 ON support.sla_escalation_history FOR SELECT TO authenticated
-USING (support.can_access_ticket(ticket_id));
+USING (
+    support.can_access_ticket(ticket_id)
+    AND EXISTS (
+        SELECT 1 FROM support.profiles p
+        WHERE p.id = auth.uid() AND p.is_active = true
+          AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+    )
+);
 
 COMMENT ON TABLE support.business_calendars IS
     'Configurable business-hours calendars. Europe defaults to Europe/Berlin; USA defaults to America/New_York.';
