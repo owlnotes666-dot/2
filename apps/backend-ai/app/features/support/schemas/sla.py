@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
 
@@ -81,7 +81,7 @@ class TicketSLASummary(BaseModel):
 
 class BusinessCalendarHolidayUpsertRequest(BaseModel):
     calendar_id: UUID
-    holiday_date: datetime
+    holiday_date: date
     name: str = Field(min_length=1, max_length=120)
     is_working_day: bool = False
 
