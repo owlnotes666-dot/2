@@ -164,6 +164,16 @@ BEGIN
         RAISE EXCEPTION 'A canonical ticket cannot itself be a duplicate.' USING ERRCODE = 'P0001';
     END IF;
 
+    IF p_decision = 'confirmed_duplicate' THEN
+        UPDATE support.ticket_duplicate_reviews
+        SET decision = 'not_duplicate',
+            created_by = auth.uid(),
+            created_at = now()
+        WHERE ticket_id = p_ticket_id
+          AND decision = 'confirmed_duplicate'
+          AND similar_ticket_id <> p_similar_ticket_id;
+    END IF;
+
     INSERT INTO support.ticket_duplicate_reviews(ticket_id, similar_ticket_id, decision, created_by)
     VALUES (p_ticket_id, p_similar_ticket_id, p_decision, auth.uid())
     ON CONFLICT (ticket_id, similar_ticket_id) DO UPDATE
