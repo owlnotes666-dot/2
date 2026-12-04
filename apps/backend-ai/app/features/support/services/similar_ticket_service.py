@@ -40,7 +40,7 @@ def _format_ticket_context(ticket: dict, messages: list[dict]) -> str:
 
 
 def _vector_literal(values: list[float]) -> str:
-    if len(values) != 1024 or any(not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in values):
+    if len(values) != 1024 or any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in values):
         raise ValueError("Embedding must contain exactly 1024 numeric dimensions.")
     return "[" + ",".join(f"{float(value):.8f}" for value in values) + "]"
 
@@ -191,7 +191,7 @@ async def analyze_similar_tickets(
         logger.exception("Embedding or AI provider is not configured.")
         raise HTTPException(status_code=503, detail="AI and embedding providers must be configured for similar-ticket analysis.") from None
     except ProviderError:
-        logger.exception("Embedding provider failed during similar-ticket analysis.")
+        logger.exception("AI provider failed during similar-ticket analysis.")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Similar-ticket analysis is temporarily unavailable.") from None
     except Exception:
         logger.exception("Similar-ticket analysis failed.")
