@@ -147,7 +147,7 @@ def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
         start_at = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
         now = datetime.now(timezone.utc)
         start_date = (start_at.astimezone(zone).date() - timedelta(days=1)).isoformat()
-        end_date = (now.astimezone(zone).date() + timedelta(days=2)).isoformat()
+        end_date = (max(now, datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))).astimezone(zone).date() + timedelta(days=2)).isoformat()
         holiday_rows = client.schema("support").table("business_calendar_holidays").select(
             "holiday_date,is_working_day"
         ).eq("calendar_id", row["calendar_id"]).gte("holiday_date", start_date).lte(
