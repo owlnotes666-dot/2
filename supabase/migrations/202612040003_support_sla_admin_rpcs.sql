@@ -26,6 +26,7 @@ BEGIN
     IF length(trim(coalesce(p_code, ''))) NOT BETWEEN 1 AND 80
        OR length(trim(coalesce(p_name, ''))) NOT BETWEEN 1 AND 120
        OR length(trim(coalesce(p_timezone, ''))) NOT BETWEEN 1 AND 100
+       OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names z WHERE z.name = trim(p_timezone))
        OR p_opens_at IS NULL OR p_closes_at IS NULL OR p_opens_at >= p_closes_at
        OR p_workdays IS NULL OR cardinality(p_workdays) NOT BETWEEN 1 AND 7
        OR EXISTS (
