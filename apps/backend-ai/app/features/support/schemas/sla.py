@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -23,6 +24,16 @@ class BusinessCalendarUpsertRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     timezone: str = Field(min_length=1, max_length=100)
     workdays: list[int] = Field(min_length=1, max_length=7)
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_iana_timezone(cls, value: str) -> str:
+        normalized = value.strip()
+        try:
+            ZoneInfo(normalized)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("Timezone must be a valid IANA timezone.") from exc
+        return normalized
     opens_at: time
     closes_at: time
 
