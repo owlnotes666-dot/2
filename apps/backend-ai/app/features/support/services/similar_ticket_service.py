@@ -45,14 +45,6 @@ def _vector_literal(values: list[float]) -> str:
     return "[" + ",".join(f"{float(value):.8f}" for value in values) + "]"
 
 
-def _confidence(similarity: float) -> str:
-    if similarity >= 0.82:
-        return "high"
-    if similarity >= 0.68:
-        return "medium"
-    return "low"
-
-
 async def _classify_candidates(source_context: str, rows: list[dict], ticket_repo: TicketRepository) -> dict[str, dict]:
     import json
     candidates = []
@@ -98,7 +90,10 @@ async def _classify_candidates(source_context: str, rows: list[dict], ticket_rep
         if not isinstance(item, dict) or str(item.get('ticket_id')) not in allowed:
             continue
         try:
-            probability = float(item.get('duplicate_probability'))
+            raw_probability = item.get('duplicate_probability')
+            if isinstance(raw_probability, bool):
+                continue
+            probability = float(raw_probability)
         except (TypeError, ValueError):
             continue
         if not 0 <= probability <= 1:
