@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import datetime, time
 from typing import Literal
 from uuid import UUID
 
@@ -67,9 +67,13 @@ class TicketSLASummary(BaseModel):
     ticket_id: UUID
     calendar_id: UUID
     policy_id: UUID
-    first_response_due_at: object | None = None
-    resolution_due_at: object
-    first_responded_at: object | None = None
-    resolved_at: object | None = None
+    first_response_due_at: datetime | None = None
+    resolution_due_at: datetime
+    first_responded_at: datetime | None = None
+    resolved_at: datetime | None = None
+    first_response_remaining_minutes: int | None = None
+    resolution_remaining_minutes: int | None = None
+    first_response_consumed_percent: float | None = None
+    resolution_consumed_percent: float
     first_response_status: Literal["on_track", "at_risk", "breached", "completed"] | None = None
     resolution_status: Literal["on_track", "at_risk", "breached", "completed"]
