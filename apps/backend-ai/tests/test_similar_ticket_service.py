@@ -32,7 +32,7 @@ def test_ticket_context_limits_to_latest_thirty_public_messages():
     context = _format_ticket_context({"subject": "Subject"}, messages)
 
     assert "message-0" not in context
-    assert "message-4" in context
+    assert "message-5" in context
     assert "message-34" in context
 
 
