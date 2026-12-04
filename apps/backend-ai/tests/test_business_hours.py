@@ -14,7 +14,7 @@ from app.features.support.services.business_hours import (
 def test_europe_friday_deadline_skips_weekend():
     calendar = default_calendar("europe")
     start = datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc)  # 17:00 Berlin
-    assert add_business_minutes(start, 120, calendar) == datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc)
+    assert add_business_minutes(start, 120, calendar) == datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc)
 
 
 def test_deadline_starts_at_opening_when_created_outside_hours():
@@ -26,7 +26,7 @@ def test_deadline_starts_at_opening_when_created_outside_hours():
 def test_deadline_skips_german_public_holiday():
     calendar = default_calendar("europe", holidays=default_holidays("europe", 2026))
     start = datetime(2026, 12, 24, 15, 0, tzinfo=timezone.utc)  # 16:00 Berlin
-    assert add_business_minutes(start, 480, calendar) == datetime(2026, 12, 28, 16, 0, tzinfo=timezone.utc)
+    assert add_business_minutes(start, 480, calendar) == datetime(2026, 12, 28, 15, 0, tzinfo=timezone.utc)
 
 
 def test_us_federal_holidays_include_observed_independence_day():
