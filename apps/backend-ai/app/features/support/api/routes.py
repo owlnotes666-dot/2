@@ -23,6 +23,7 @@ from app.features.notifications.service import (
 from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
     BusinessCalendarUpsertRequest,
+    BusinessCalendarHolidayUpsertRequest,
     SLAPolicyResponse,
     SLAPolicyUpsertRequest,
     TeamBusinessCalendarRequest,
@@ -33,6 +34,7 @@ from app.features.support.services.sla_service import (
     list_sla_configuration,
     set_team_business_calendar,
     upsert_business_calendar,
+    upsert_business_calendar_holiday,
     upsert_sla_policy,
 )
 
@@ -687,3 +689,11 @@ def get_support_ticket_sla(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return get_ticket_sla_summary(current_user, ticket_id)
+
+
+@router.put("/sla/holidays")
+def put_sla_calendar_holiday(
+    payload: BusinessCalendarHolidayUpsertRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return upsert_business_calendar_holiday(current_user, payload)
