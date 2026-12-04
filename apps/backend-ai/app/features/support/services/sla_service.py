@@ -44,10 +44,14 @@ def list_sla_configuration(user: SupportUser):
         team_calendars = client.schema("support").table("team_business_calendars").select(
             "team_id,calendar_id,team:teams!team_business_calendars_team_id_fkey(id,name)"
         ).execute().data or []
+        holidays = client.schema("support").table("business_calendar_holidays").select(
+            "id,calendar_id,holiday_date,name,is_working_day"
+        ).order("holiday_date").limit(500).execute().data or []
         return {
             "calendars": [BusinessCalendarResponse.model_validate(row) for row in calendars],
             "policies": [SLAPolicyResponse.model_validate(row) for row in policies],
             "team_calendars": team_calendars,
+            "holidays": holidays,
         }
     except Exception:
         logger.exception("Unable to retrieve SLA configuration.")
