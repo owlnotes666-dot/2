@@ -160,6 +160,58 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION support.initialize_ticket_sla_row(
+    p_ticket_id uuid,
+    p_team_id uuid,
+    p_priority text,
+    p_created_at timestamptz
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+    v_calendar_id uuid;
+    v_policy support.sla_policies;
+BEGIN
+    IF p_ticket_id IS NULL OR p_created_at IS NULL THEN
+        RAISE EXCEPTION 'Ticket and creation timestamp are required.' USING ERRCODE = 'P0001';
+    END IF;
+
+    SELECT tbc.calendar_id INTO v_calendar_id
+    FROM support.team_business_calendars tbc
+    WHERE tbc.team_id = p_team_id;
+
+    IF v_calendar_id IS NULL THEN
+        SELECT id INTO v_calendar_id
+        FROM support.business_calendars
+        WHERE code = 'europe';
+    END IF;
+
+    SELECT * INTO v_policy
+    FROM support.sla_policies
+    WHERE priority = p_priority AND is_active = true
+    LIMIT 1;
+
+    IF v_calendar_id IS NULL OR v_policy.id IS NULL THEN
+        RETURN;
+    END IF;
+
+    INSERT INTO support.ticket_sla(
+        ticket_id, calendar_id, policy_id,
+        first_response_due_at, resolution_due_at, created_at, updated_at
+    )
+    VALUES (
+        p_ticket_id, v_calendar_id, v_policy.id,
+        support.add_business_minutes(p_created_at, v_policy.first_response_minutes, v_calendar_id),
+        support.add_business_minutes(p_created_at, v_policy.resolution_minutes, v_calendar_id),
+        p_created_at, now()
+    )
+    ON CONFLICT (ticket_id) DO NOTHING;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION support.initialize_ticket_sla()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -280,6 +332,7 @@ $$;
 ALTER FUNCTION support.gregorian_easter_sunday(integer) OWNER TO postgres;
 ALTER FUNCTION support.is_default_business_holiday(text, date) OWNER TO postgres;
 ALTER FUNCTION support.add_business_minutes(timestamptz, integer, uuid) OWNER TO postgres;
+ALTER FUNCTION support.initialize_ticket_sla_row(uuid, uuid, text, timestamptz) OWNER TO postgres;
 ALTER FUNCTION support.initialize_ticket_sla() OWNER TO postgres;
 ALTER FUNCTION support.refresh_ticket_sla_policy() OWNER TO postgres;
 ALTER FUNCTION support.capture_ticket_first_response() OWNER TO postgres;
@@ -288,6 +341,7 @@ ALTER FUNCTION support.capture_ticket_resolution() OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.gregorian_easter_sunday(integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION support.is_default_business_holiday(text, date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION support.add_business_minutes(timestamptz, integer, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION support.initialize_ticket_sla_row(uuid, uuid, text, timestamptz) FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS tickets_initialize_sla ON support.tickets;
 CREATE TRIGGER tickets_initialize_sla
