@@ -26,6 +26,7 @@ export default function TicketDetailsPage() {
   const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
   const [isCopilotModalOpen, setIsCopilotModalOpen] = useState(false);
   const [isSmartReplyModalOpen, setIsSmartReplyModalOpen] = useState(false);
+  const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);
   const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
   const ticketQuery = useQuery({
@@ -231,40 +232,19 @@ export default function TicketDetailsPage() {
             </button>
             {routingMutation.isError && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{(routingMutation.error as Error).message || "Could not analyze this ticket."}</p>}
             {routingMutation.data && (
-              <div className="mt-4 space-y-4">
-                <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Suggested team</p>
-                  <p className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">{routingMutation.data.suggested_team_name ?? "No reliable team recommendation"}</p>
-                  <p className="mt-1 text-xs text-gray-500">Confidence: {Math.round(routingMutation.data.confidence * 100)}%</p>
-                  <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{routingMutation.data.rationale}</p>
-                  {routingMutation.data.suggested_team_id && routingMutation.data.suggested_team_id !== ticket.team?.id && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDestinationTeamId(routingMutation.data.suggested_team_id ?? "");
-                        setTransferReason(`AI routing suggestion: ${routingMutation.data.rationale}`.slice(0, 500));
-                        document.getElementById("ticket-transfer-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                      }}
-                      className="mt-3 w-full rounded-lg border border-brand-200 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-300 dark:hover:bg-brand-500/10"
-                    >
-                      Review suggested transfer
-                    </button>
-                  )}
-                  {routingMutation.data.alternative_team_ids.length > 0 && <p className="mt-2 text-xs text-gray-500">Alternative teams: {routingMutation.data.alternative_team_ids.map((id) => teamsQuery.data?.items.find((team) => team.id === id)?.name ?? "Other team").join(", ")}</p>}
+              <div className="mt-4 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">AI analysis ready</span>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${routingMutation.data.risk.level === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : routingMutation.data.risk.level === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"}`}>{routingMutation.data.risk.level} risk</span>
                 </div>
-                <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Ticket risk</p>
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${routingMutation.data.risk.level === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : routingMutation.data.risk.level === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"}`}>{routingMutation.data.risk.level} risk</span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div><p className="text-[10px] text-gray-500">Escalation likelihood</p><p className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.escalation_likelihood * 100)}%</p></div>
-                    <div><p className="text-[10px] text-gray-500">Delay risk</p><p className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.delay_risk * 100)}%</p></div>
-                  </div>
-                  {routingMutation.data.risk.reasons.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-4 text-xs leading-5 text-gray-600 dark:text-gray-300">{routingMutation.data.risk.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
-                  <p className="mt-3 text-xs leading-5 text-gray-600 dark:text-gray-300">Recommended next action: {routingMutation.data.risk.recommended_action}</p>
-                </div>
-                <p className="text-[10px] leading-4 text-gray-400">AI assessment is advisory and is not an SLA guarantee. Verify context before acting. No team transfer or escalation is automatic.</p>
+                <p className="mt-2 text-xs text-gray-500">{routingMutation.data.suggested_team_name ?? "No reliable team recommendation"} · {Math.round(routingMutation.data.confidence * 100)}% confidence</p>
+                <button
+                  type="button"
+                  onClick={() => setIsRoutingModalOpen(true)}
+                  className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                >
+                  View AI analysis
+                </button>
               </div>
             )}
           </section>
@@ -465,6 +445,71 @@ export default function TicketDetailsPage() {
           </section>
         </aside>
       </div>
+      {isRoutingModalOpen && routingMutation.data && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsRoutingModalOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="routing-modal-title"
+            className="flex max-h-[min(85vh,820px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+          >
+            <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+              <div>
+                <h2 id="routing-modal-title" className="text-base font-semibold text-gray-900 dark:text-white">AI routing & risk analysis</h2>
+                <p className="mt-1 text-xs text-gray-500">Review the recommendation before taking any action.</p>
+              </div>
+              <button type="button" onClick={() => setIsRoutingModalOpen(false)} aria-label="Close AI routing analysis" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-white">
+                <span aria-hidden="true" className="text-xl leading-none">×</span>
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              <article className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Suggested team</h3>
+                <p className="mt-2 text-sm font-semibold text-gray-800 dark:text-gray-200">{routingMutation.data.suggested_team_name ?? "No reliable team recommendation"}</p>
+                <p className="mt-1 text-xs text-gray-500">Confidence: {Math.round(routingMutation.data.confidence * 100)}%</p>
+                <p className="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">{routingMutation.data.rationale}</p>
+                {routingMutation.data.alternative_team_ids.length > 0 && <p className="mt-3 text-xs text-gray-500">Alternative teams: {routingMutation.data.alternative_team_ids.map((id) => teamsQuery.data?.items.find((team) => team.id === id)?.name ?? "Other team").join(", ")}</p>}
+                {routingMutation.data.suggested_team_id && routingMutation.data.suggested_team_id !== ticket.team?.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDestinationTeamId(routingMutation.data.suggested_team_id ?? "");
+                      setTransferReason(`AI routing suggestion: ${routingMutation.data.rationale}`.slice(0, 500));
+                      setIsRoutingModalOpen(false);
+                      document.getElementById("ticket-transfer-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                    className="mt-4 w-full rounded-lg border border-brand-200 px-3 py-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                  >
+                    Review suggested transfer
+                  </button>
+                )}
+              </article>
+              <article className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket risk</h3>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${routingMutation.data.risk.level === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : routingMutation.data.risk.level === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"}`}>{routingMutation.data.risk.level} risk</span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-4">
+                  <div><p className="text-xs text-gray-500">Escalation likelihood</p><p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.escalation_likelihood * 100)}%</p></div>
+                  <div><p className="text-xs text-gray-500">Delay risk</p><p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.delay_risk * 100)}%</p></div>
+                </div>
+                {routingMutation.data.risk.reasons.length > 0 && <ul className="mt-4 list-disc space-y-2 pl-4 text-sm leading-5 text-gray-600 dark:text-gray-300">{routingMutation.data.risk.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
+                <p className="mt-4 text-sm leading-6 text-gray-700 dark:text-gray-200"><span className="font-semibold">Recommended next action:</span> {routingMutation.data.risk.recommended_action}</p>
+              </article>
+              <p className="text-xs leading-5 text-gray-400">This AI assessment is advisory, not an SLA guarantee. No team transfer or escalation is automatic. Review the ticket context before acting.</p>
+            </div>
+            <footer className="flex justify-end border-t border-gray-100 px-5 py-4 dark:border-gray-800">
+              <button type="button" onClick={() => setIsRoutingModalOpen(false)} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Close</button>
+            </footer>
+          </section>
+        </div>
+      )}
       {isSmartReplyModalOpen && smartReplyMutation.data && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
