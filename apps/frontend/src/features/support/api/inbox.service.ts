@@ -81,6 +81,8 @@ export interface TicketFilters {
   assigned_agent_id?: string;
   unassigned?: boolean;
   search?: string;
+  sort_by?: "created_at" | "updated_at" | "ticket_number";
+  sort_order?: "asc" | "desc";
   page?: number;
   page_size?: number;
 }
@@ -90,8 +92,8 @@ export const inboxService = {
     const params = new URLSearchParams({
       page: String(filters.page ?? 1),
       page_size: String(filters.page_size ?? 20),
-      sort_by: "updated_at",
-      sort_order: "desc",
+      sort_by: filters.sort_by ?? "updated_at",
+      sort_order: filters.sort_order ?? "desc",
     });
     if (filters.view === "mine") params.set("my_tickets", "true");
     if (filters.status) params.set("status", filters.status);
