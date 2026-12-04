@@ -59,7 +59,8 @@ BEGIN
          CASE WHEN v_previous IS NULL THEN NULL ELSE jsonb_build_object('decision', v_previous) END,
          jsonb_build_object('decision', NEW.decision),
          jsonb_build_object('related_ticket_id', NEW.similar_ticket_id,
-                            'related_ticket_number', v_related_number),
+                            'related_ticket_number', v_related_number,
+                            'relationship', 'duplicate_of'),
          NEW.created_at);
 
     SELECT t.ticket_number INTO v_related_number
@@ -72,7 +73,8 @@ BEGIN
          CASE WHEN v_previous IS NULL THEN NULL ELSE jsonb_build_object('decision', v_previous) END,
          jsonb_build_object('decision', NEW.decision),
          jsonb_build_object('related_ticket_id', NEW.ticket_id,
-                            'related_ticket_number', v_related_number),
+                            'related_ticket_number', v_related_number,
+                            'relationship', 'has_duplicate'),
          NEW.created_at);
 
     RETURN NEW;
@@ -93,7 +95,8 @@ SELECT r.ticket_id, 'ticket.duplicate_reviewed', r.created_by,
        support.activity_actor_label(r.created_by),
        jsonb_build_object('decision', r.decision),
        jsonb_build_object('related_ticket_id', r.similar_ticket_id,
-                          'related_ticket_number', related.ticket_number),
+                          'related_ticket_number', related.ticket_number,
+                          'relationship', 'duplicate_of'),
        r.created_at
 FROM support.ticket_duplicate_reviews r
 JOIN support.tickets related ON related.id = r.similar_ticket_id
@@ -111,7 +114,8 @@ SELECT r.similar_ticket_id, 'ticket.duplicate_reviewed', r.created_by,
        support.activity_actor_label(r.created_by),
        jsonb_build_object('decision', r.decision),
        jsonb_build_object('related_ticket_id', r.ticket_id,
-                          'related_ticket_number', source.ticket_number),
+                          'related_ticket_number', source.ticket_number,
+                          'relationship', 'has_duplicate'),
        r.created_at
 FROM support.ticket_duplicate_reviews r
 JOIN support.tickets source ON source.id = r.ticket_id
