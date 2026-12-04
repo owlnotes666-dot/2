@@ -23,7 +23,7 @@ _MAX_MESSAGES = 30
 
 
 def _detect_language(text: str) -> str:
-    if re.search(r"[\\u0600-\\u06FF]", text):
+    if re.search(r"[\u0600-\u06FF]", text):
         return "Persian"
     if re.search(r"[A-Za-z]", text):
         return "English"
@@ -39,7 +39,7 @@ def _customer_visible_context(messages: list[dict]) -> str:
         content = str(message.get("content") or "").strip()
         if content:
             lines.append(f"{sender}: {content}")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> SmartReplyGenerationResponse:
@@ -49,9 +49,9 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
     if not conversation:
         raise HTTPException(status_code=422, detail="Ticket has no customer-visible conversation messages.")
 
-    language = _detect_language(f"{ticket.get('subject', '')}\\n{conversation}")
+    language = _detect_language(f"{ticket.get('subject', '')}\n{conversation}")
     try:
-        query_text = f"{ticket.get('subject', '')}\\n{conversation}"
+        query_text = f"{ticket.get('subject', '')}\n{conversation}"
         embedding_provider = copilot_service.JinaEmbeddingProvider()
         query_vector = copilot_service._format_vector(await embedding_provider.embed_query(query_text))
         chunks = copilot_repo.search_chunks(query_vector, match_count=6, match_threshold=0.2)
@@ -72,8 +72,8 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
                     similarity=max(0.0, min(1.0, float(row.get("similarity") or 0))),
                 )
         sources = list(sources_by_article.values())[:5]
-        knowledge_context = "\\n\\n".join(
-            f"[Internal Knowledge Base: {source.title}]\\n{source.excerpt}"
+        knowledge_context = "\n\n".join(
+            f"[Internal Knowledge Base: {source.title}]\n{source.excerpt}"
             for source in sources
         )
         system = (
@@ -89,11 +89,11 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
             "Each variant must be a distinct customer-facing draft. Do not send any reply."
         )
         prompt = (
-            f"Detected language: {language}. Match the language of the latest customer message.\\n"
-            f"Ticket subject: {ticket.get('subject', '')}\\n\\n"
-            f"Customer-visible conversation (oldest first):\\n{conversation}\\n\\n"
-            f"Published internal knowledge excerpts (highest priority):\\n"
-            f"{knowledge_context or 'No sufficiently relevant published knowledge was found.'}\\n\\n"
+            f"Detected language: {language}. Match the language of the latest customer message.\n"
+            f"Ticket subject: {ticket.get('subject', '')}\n\n"
+            f"Customer-visible conversation (oldest first):\n{conversation}\n\n"
+            f"Published internal knowledge excerpts (highest priority):\n"
+            f"{knowledge_context or 'No sufficiently relevant published knowledge was found.'}\n\n"
             "Create three distinct drafts. If the available information cannot resolve the issue, "
             "acknowledge the problem and ask for only the missing information; do not guess."
         )
