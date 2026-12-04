@@ -185,15 +185,9 @@ BEGIN
               )
         ),
         'first_response_completed', count(*) FILTER (WHERE s.first_responded_at IS NOT NULL),
-        'average_first_response_minutes', round(avg(
-            CASE WHEN s.first_responded_at IS NOT NULL THEN
-                EXTRACT(EPOCH FROM (s.first_responded_at-s.created_at))/60.0 END
-        )::numeric,1),
+        'average_first_response_minutes', round(avg(s.first_response_business_minutes)::numeric,1),
         'resolved_tickets', count(*) FILTER (WHERE s.resolved_at IS NOT NULL),
-        'average_resolution_minutes', round(avg(
-            CASE WHEN s.resolved_at IS NOT NULL THEN
-                EXTRACT(EPOCH FROM (s.resolved_at-s.resolution_started_at))/60.0 END
-        )::numeric,1),
+        'average_resolution_minutes', round(avg(s.resolution_business_minutes)::numeric,1),
         'first_response_compliance_percent', round(
             100.0 * count(*) FILTER (WHERE s.first_responded_at IS NOT NULL AND
                 (s.first_response_breached_at IS NULL OR s.first_responded_at <= s.first_response_due_at))
