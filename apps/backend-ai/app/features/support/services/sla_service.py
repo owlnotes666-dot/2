@@ -248,73 +248,28 @@ def get_sla_dashboard_metrics(user: SupportUser):
         if not isinstance(data, dict):
             raise RuntimeError("SLA dashboard RPC returned an invalid payload.")
 
-        # Dashboard averages must use business-time semantics, not elapsed
-        # wall-clock minutes across nights and weekends.
+        # Use immutable completion snapshots so dashboard history does not
+        # change when admins edit business calendars or SLA policies.
         client = _client(user)
         rows = []
         page_size = 500
         offset = 0
         while True:
             page_rows = client.schema("support").table("ticket_sla").select(
-                "created_at,first_responded_at,resolution_started_at,resolved_at,calendar_id,"
-                "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays)"
+                "first_response_business_minutes,resolution_business_minutes"
             ).order("created_at").range(offset, offset + page_size - 1).execute().data or []
             rows.extend(page_rows)
             if len(page_rows) < page_size:
                 break
             offset += page_size
-        calendar_ids = list({row["calendar_id"] for row in rows})
-        holiday_rows = []
-        if calendar_ids:
-            holiday_rows = client.schema("support").table("business_calendar_holidays").select(
-                "calendar_id,holiday_date,is_working_day"
-            ).in_("calendar_id", calendar_ids).execute().data or []
-        holidays_by_calendar: dict[str, dict[date, dict]] = {}
-        for item in holiday_rows:
-            holidays_by_calendar.setdefault(item["calendar_id"], {})[
-                date.fromisoformat(item["holiday_date"])
-            ] = item
-
-        first_response_minutes: list[int] = []
-        resolution_minutes: list[int] = []
-        now = datetime.now(timezone.utc)
-        for row in rows:
-            calendar_row = row["calendar"]
-            zone = ZoneInfo(calendar_row["timezone"])
-            configured = holidays_by_calendar.get(row["calendar_id"], {})
-            start_at = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
-            end_reference = datetime.fromisoformat(
-                (row.get("resolved_at") or row.get("first_responded_at") or row["created_at"]).replace("Z", "+00:00")
-            )
-            default_dates: set[date] = set()
-            if calendar_row["code"] in {"europe", "usa"}:
-                last_year = max(now, end_reference).astimezone(zone).year
-                for year in range(start_at.astimezone(zone).year, last_year + 1):
-                    default_dates.update(default_holidays(calendar_row["code"], year))
-            holidays = frozenset(
-                (default_dates - {day for day, item in configured.items() if item["is_working_day"]})
-                | {day for day, item in configured.items() if not item["is_working_day"]}
-            )
-            calendar = BusinessCalendar(
-                code=calendar_row["code"], timezone=calendar_row["timezone"],
-                opens_at=time.fromisoformat(calendar_row["opens_at"]),
-                closes_at=time.fromisoformat(calendar_row["closes_at"]),
-                workdays=frozenset(calendar_row["workdays"]), holidays=holidays,
-                working_day_overrides=frozenset(
-                    day for day, item in configured.items() if item["is_working_day"]
-                ),
-            )
-            first_responded = row.get("first_responded_at")
-            if first_responded:
-                first_response_minutes.append(business_minutes_between(
-                    start_at, datetime.fromisoformat(first_responded.replace("Z", "+00:00")), calendar
-                ))
-            resolved_at = row.get("resolved_at")
-            if resolved_at:
-                resolution_started = datetime.fromisoformat(row["resolution_started_at"].replace("Z", "+00:00"))
-                resolution_minutes.append(business_minutes_between(
-                    resolution_started, datetime.fromisoformat(resolved_at.replace("Z", "+00:00")), calendar
-                ))
+        first_response_minutes = [
+            row["first_response_business_minutes"] for row in rows
+            if row.get("first_response_business_minutes") is not None
+        ]
+        resolution_minutes = [
+            row["resolution_business_minutes"] for row in rows
+            if row.get("resolution_business_minutes") is not None
+        ]
         data["average_first_response_minutes"] = (
             round(sum(first_response_minutes) / len(first_response_minutes), 1)
             if first_response_minutes else None
