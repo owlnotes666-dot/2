@@ -183,6 +183,9 @@ export interface SLAConfiguration {
 }
 
 export const slaService = {
+  getDashboard() {
+    return apiRequest<SLADashboardMetrics>("/support/sla/dashboard");
+  },
   getTicketSLA(ticketId: string) {
     return apiRequest<TicketSLASummary | null>(`/support/tickets/${ticketId}/sla`);
   },
@@ -210,3 +213,15 @@ export const slaService = {
     });
   },
 };
+
+export interface SLADashboardMetrics {
+  total_active: number;
+  breached_tickets: number;
+  at_risk_tickets: number;
+  first_response_completed: number;
+  average_first_response_minutes: number | null;
+  resolved_tickets: number;
+  average_resolution_minutes: number | null;
+  first_response_compliance_percent: number | null;
+  resolution_compliance_percent: number | null;
+}
