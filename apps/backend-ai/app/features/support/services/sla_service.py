@@ -114,6 +114,8 @@ def _sla_metric(start_at: datetime, due_at: datetime, completed_at: datetime | N
     elapsed = business_minutes_between(start_at, min(completed_at or now, due_at), calendar)
     consumed = round(min(100.0, max(0.0, elapsed / max(target_minutes, 1) * 100)), 1)
     if completed_at is not None:
+        if completed_at > due_at:
+            return "breached", 0, 100.0
         return "completed", 0, consumed
     if now >= due_at:
         return "breached", 0, 100.0
