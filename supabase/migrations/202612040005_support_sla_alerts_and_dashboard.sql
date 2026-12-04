@@ -8,8 +8,9 @@ CREATE TABLE support.sla_alerts (
         'first_response_breached','resolution_breached'
     )),
     cycle_number integer NOT NULL DEFAULT 1 CHECK (cycle_number >= 1),
+    revision_number integer NOT NULL DEFAULT 1 CHECK (revision_number >= 1),
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE(ticket_id, alert_type, cycle_number)
+    UNIQUE(ticket_id, alert_type, cycle_number, revision_number)
 );
 ALTER TABLE support.sla_alerts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE support.sla_alerts FROM PUBLIC, anon, authenticated;
@@ -40,7 +41,7 @@ BEGIN
     -- Materialize deterministic warning and breach candidates. Unique alert
     -- rows prevent duplicate notification delivery on subsequent scheduler runs.
     FOR v_alert IN
-        SELECT s.ticket_id, s.resolution_cycle, t.ticket_number, t.subject, t.assigned_agent_id, t.team_id,
+        SELECT s.ticket_id, s.resolution_cycle, s.sla_revision, t.ticket_number, t.subject, t.assigned_agent_id, t.team_id,
                candidate.alert_type
         FROM support.ticket_sla s
         JOIN support.tickets t ON t.id=s.ticket_id
@@ -82,13 +83,14 @@ BEGIN
         LOOP
         IF v_alert.alert_type IS NULL THEN CONTINUE; END IF;
 
-        INSERT INTO support.sla_alerts(ticket_id, alert_type, cycle_number)
+        INSERT INTO support.sla_alerts(ticket_id, alert_type, cycle_number, revision_number)
         VALUES(
             v_alert.ticket_id,
             v_alert.alert_type,
-            CASE WHEN v_alert.alert_type LIKE 'resolution_%' THEN v_alert.resolution_cycle ELSE 1 END
+            CASE WHEN v_alert.alert_type LIKE 'resolution_%' THEN v_alert.resolution_cycle ELSE 1 END,
+            v_alert.sla_revision
         )
-        ON CONFLICT(ticket_id, alert_type, cycle_number) DO NOTHING;
+        ON CONFLICT(ticket_id, alert_type, cycle_number, revision_number) DO NOTHING;
 
         IF NOT FOUND THEN CONTINUE; END IF;
 
