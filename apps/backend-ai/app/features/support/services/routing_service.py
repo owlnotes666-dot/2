@@ -9,7 +9,7 @@ from app.core.dependencies.support_auth import SupportUser
 from app.core.providers.base import ProviderMessage
 from app.core.providers.exceptions import ProviderError
 from app.core.supabase import get_supabase_user_client
-from datetime import datetime, timezone
+from app.features.support.services.sla_service import get_ticket_sla_summary
 from app.features.support.services.copilot_service import (
     _format_messages,
     _provider,
@@ -25,59 +25,66 @@ logger = logging.getLogger(__name__)
 
 
 def _sla_risk_context(current_user: SupportUser, ticket: dict) -> dict:
-    """Collect only RLS-visible SLA clock and team workload signals for AI context."""
-    team = ticket.get("team") or {}
-    team_id = team.get("id")
+    """Collect RLS-visible SLA business-time, workload, and historical team signals."""
+    team_id = (ticket.get("team") or {}).get("id")
     context = {
         "sla_clock": None,
         "team_workload": {"active_tickets": None, "urgent_or_high_tickets": None},
         "historical_team_sla": {"sample_size": 0, "late_first_responses": 0, "late_resolutions": 0},
     }
+
     try:
-        client = get_supabase_user_client(current_user.access_token.get_secret_value())
-        sla_rows = client.schema("support").table("ticket_sla").select(
-            "first_response_due_at,resolution_due_at,first_responded_at,resolved_at,resolution_started_at,first_response_breached_at,resolution_breached_at"
-        ).eq("ticket_id", str(ticket["id"])).limit(1).execute().data or []
-        if sla_rows:
-            row = sla_rows[0]
-            now = datetime.now(timezone.utc)
-            def parse(value):
-                return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
-            first_due, resolution_due = parse(row.get("first_response_due_at")), parse(row.get("resolution_due_at"))
+        # Use the same deterministic business-hours calculator shown in the workspace.
+        summary = get_ticket_sla_summary(current_user, UUID(str(ticket["id"])))
+        if summary is not None:
             context["sla_clock"] = {
-                "first_response_remaining_wall_minutes": round((first_due-now).total_seconds()/60, 1) if first_due and not row.get("first_responded_at") else None,
-                "resolution_remaining_wall_minutes": round((resolution_due-now).total_seconds()/60, 1) if resolution_due and not row.get("resolved_at") else None,
-                "first_response_breached": bool(row.get("first_response_breached_at")) or bool(first_due and not row.get("first_responded_at") and now > first_due),
-                "resolution_breached": bool(row.get("resolution_breached_at")) or bool(resolution_due and not row.get("resolved_at") and now > resolution_due),
+                "first_response_status": summary.first_response_status,
+                "first_response_remaining_business_minutes": summary.first_response_remaining_minutes,
+                "first_response_consumed_percent": summary.first_response_consumed_percent,
+                "resolution_status": summary.resolution_status,
+                "resolution_remaining_business_minutes": summary.resolution_remaining_minutes,
+                "resolution_consumed_percent": summary.resolution_consumed_percent,
+                "first_response_breached": summary.first_response_status == "breached",
+                "resolution_breached": summary.resolution_status == "breached",
             }
+
+        client = get_supabase_user_client(current_user.access_token.get_secret_value())
         if team_id:
+            # Keep completed tickets in the historical cohort, but count workload only
+            # from active tickets. Both queries remain scoped by the caller's RLS.
             team_tickets = client.schema("support").table("tickets").select(
                 "id,status,priority"
-            ).eq("team_id", str(team_id)).not_.in_("status", ["resolved", "closed"]).limit(500).execute().data or []
+            ).eq("team_id", str(team_id)).order("created_at", desc=True).limit(500).execute().data or []
+            active = [row for row in team_tickets if row.get("status") not in {"resolved", "closed"}]
             context["team_workload"] = {
-                "active_tickets": len(team_tickets),
-                "urgent_or_high_tickets": sum(1 for row in team_tickets if row.get("priority") in {"urgent", "high"}),
+                "active_tickets": len(active),
+                "urgent_or_high_tickets": sum(1 for row in active if row.get("priority") in {"urgent", "high"}),
             }
             ids = [row["id"] for row in team_tickets]
             if ids:
                 history = client.schema("support").table("ticket_sla").select(
                     "ticket_id,first_responded_at,resolved_at,first_response_due_at,resolution_due_at,first_response_breached_at,resolution_breached_at"
                 ).in_("ticket_id", ids).limit(500).execute().data or []
+
+                def parse(value):
+                    if not value:
+                        return None
+                    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
                 context["historical_team_sla"] = {
                     "sample_size": len(history),
                     "late_first_responses": sum(1 for row in history if row.get("first_response_breached_at") or (
-                        row.get("first_responded_at") and row.get("first_response_due_at") and
+                        parse(row.get("first_responded_at")) and parse(row.get("first_response_due_at")) and
                         parse(row["first_responded_at"]) > parse(row["first_response_due_at"])
                     )),
                     "late_resolutions": sum(1 for row in history if row.get("resolution_breached_at") or (
-                        row.get("resolved_at") and row.get("resolution_due_at") and
+                        parse(row.get("resolved_at")) and parse(row.get("resolution_due_at")) and
                         parse(row["resolved_at"]) > parse(row["resolution_due_at"])
                     )),
                 }
     except Exception:
         logger.exception("Unable to collect complete SLA risk context; continuing with available ticket signals.")
     return context
-
 
 async def analyze_ticket_routing(
     current_user: SupportUser,
@@ -118,7 +125,7 @@ async def analyze_ticket_routing(
         "Use supplied SLA clock, workload, and historical team SLA context when assessing risk. Treat missing metrics as unknown, not zero. Remaining-minute fields are approximate wall-clock indicators; the persisted SLA deadline is authoritative and accrues only in configured business hours. Return only JSON with keys: suggested_team (exact available team name or null), "
         "confidence (0..1), rationale (brief evidence-based reason), alternative_teams "
         "(array of up to 2 exact available team names), risk_level (low|medium|high), "
-        "escalation_likelihood (0..1), delay_risk (0..1), risk_reasons (array up to 5 "
+        "breach_probability (0..1), escalation_likelihood (0..1), delay_risk (0..1), risk_reasons (array up to 5 "
         "short reasons), recommended_action (one practical action). Do not invent teams, "
         "policies, deadlines, or facts. If evidence is insufficient, use null team and "
         "low confidence. Never claim an assignment, transfer, or escalation was performed. "
@@ -149,6 +156,7 @@ async def analyze_ticket_routing(
         ][:2]
         risk = TicketRiskAssessment(
             level=data.get("risk_level"),
+            breach_probability=data.get("breach_probability"),
             escalation_likelihood=data.get("escalation_likelihood"),
             delay_risk=data.get("delay_risk"),
             reasons=data.get("risk_reasons") or [],
