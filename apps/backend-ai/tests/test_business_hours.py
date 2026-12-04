@@ -33,10 +33,15 @@ def test_us_federal_holidays_include_observed_independence_day():
     assert date(2026, 7, 3) in default_holidays("usa", 2026)
 
 
-def test_dst_uses_iana_timezone():
+def test_dst_uses_iana_timezone_across_spring_transition():
     calendar = default_calendar("europe")
-    start = datetime(2026, 3, 27, 8, 0, tzinfo=timezone.utc)
-    assert add_business_minutes(start, 480, calendar) == datetime(2026, 3, 27, 16, 0, tzinfo=timezone.utc)
+    # 09:00 Friday in Berlin; the clocks move forward on Sunday.
+    start = datetime(2027, 3, 26, 8, 0, tzinfo=timezone.utc)
+    assert add_business_minutes(start, 960, calendar) == datetime(2027, 3, 29, 15, 0, tzinfo=timezone.utc)
+
+
+def test_us_new_year_observance_can_fall_on_previous_december():
+    assert date(2027, 12, 31) in default_holidays("usa", 2027)
 
 
 def test_business_minutes_count_only_open_window():
@@ -65,3 +70,8 @@ def test_custom_weekday_calendar_and_working_day_override():
 def test_negative_business_minutes_are_rejected():
     with pytest.raises(ValueError):
         add_business_minutes(datetime(2026, 1, 1, tzinfo=timezone.utc), -1, default_calendar("usa"))
+
+
+def test_boolean_is_not_accepted_as_business_minutes():
+    with pytest.raises(ValueError):
+        add_business_minutes(datetime(2026, 1, 1, tzinfo=timezone.utc), True, default_calendar("usa"))
