@@ -28,9 +28,11 @@ from app.features.support.schemas.sla import (
     SLAPolicyUpsertRequest,
     TeamBusinessCalendarRequest,
     TicketSLASummary,
+    InboxSLASummaryRequest,
 )
 from app.features.support.services.sla_service import (
     get_ticket_sla_summary,
+    get_inbox_sla_summaries,
     get_sla_dashboard_metrics,
     list_sla_configuration,
     set_team_business_calendar,
@@ -705,3 +707,11 @@ def put_sla_calendar_holiday(
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return upsert_business_calendar_holiday(current_user, payload)
+
+
+@router.post("/sla/inbox-summaries", response_model=list[TicketSLASummary])
+def post_inbox_sla_summaries(
+    payload: InboxSLASummaryRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_inbox_sla_summaries(current_user, payload.ticket_ids)
