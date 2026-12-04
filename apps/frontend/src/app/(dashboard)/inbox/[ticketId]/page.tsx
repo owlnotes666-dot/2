@@ -246,6 +246,11 @@ export default function TicketDetailsPage() {
                       <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Duplicate probability <strong>{Math.round(item.duplicate_probability * 100)}%</strong></p>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{item.rationale}</p>
+                    <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-800">
+                      <p><strong>Problem:</strong> {item.problem_summary}</p>
+                      <p><strong>Recorded solution:</strong> {item.solution_summary}</p>
+                    </div>
+                    <p className="mt-2 text-[11px] text-gray-500">If confirmed, this current ticket will be marked as a duplicate of #{item.ticket_number} (canonical ticket). No merge or closure occurs.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "confirmed_duplicate" })}
                         disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
