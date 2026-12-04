@@ -75,10 +75,13 @@ BEGIN
         RETURN p_day IN (
             make_date(y,1,1) + ((8 - extract(isodow FROM make_date(y,1,1))::integer) % 7) + 14,
             make_date(y,2,1) + ((8 - extract(isodow FROM make_date(y,2,1))::integer) % 7) + 14,
-            (make_date(y,6,1) + ((8 - extract(isodow FROM make_date(y,6,1))::integer) % 7) + 21),
+            make_date(y,5,31) - ((extract(isodow FROM make_date(y,5,31))::integer + 6) % 7),
             make_date(y,9,1) + ((8 - extract(isodow FROM make_date(y,9,1))::integer) % 7),
             make_date(y,10,1) + ((8 - extract(isodow FROM make_date(y,10,1))::integer) % 7) + 7,
             make_date(y,11,1) + ((11 - extract(isodow FROM make_date(y,11,1))::integer + 7) % 7) + 21
+        ) OR (
+            p_day = make_date(y,12,31)
+            AND extract(isodow FROM make_date(y + 1,1,1)) = 6
         );
     END IF;
     RETURN false;
