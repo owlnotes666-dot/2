@@ -42,6 +42,7 @@ export interface SmartReplyGeneration {
 
 export interface TicketRiskAssessment {
   level: "low" | "medium" | "high";
+  breach_probability: number;
   escalation_likelihood: number;
   delay_risk: number;
   reasons: string[];
