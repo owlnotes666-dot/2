@@ -73,31 +73,35 @@ export default function InboxPage() {
       if (bulkStatus) fields.status = bulkStatus;
       if (bulkPriority) fields.priority = bulkPriority;
       if (bulkAgent) fields.assigned_agent_id = bulkAgent === "__unassign" ? null : bulkAgent;
-      await Promise.all(selected.map((id) => inboxService.updateTicket(id, fields)));
       if (bulkTeam) {
-        setBulkError("Status, priority and agent changes were applied. Team changes require the secure transfer workflow on each ticket.");
+        await Promise.all(selected.map((id) => inboxService.transferTicket(id, bulkTeam, "Bulk team transfer from agent inbox")));
       }
+      if (Object.keys(fields).length) {
+        await Promise.all(selected.map((id) => inboxService.updateTicket(id, fields)));
+      }
+      setBulkTeam("");
       setSelected([]); setBulkStatus(""); setBulkPriority(""); setBulkAgent("");
       await queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
     } catch (error) { setBulkError((error as Error).message || "Bulk update failed. Some selected tickets may already have been updated."); await queryClient.invalidateQueries({ queryKey: ["support-tickets"] }); }
     finally { setBulkBusy(false); }
   };
-  const openRelativeTicket = useCallback((direction: 1 | -1) => {
-    const items = data?.items ?? []; if (!items.length) return;
-    const current = items.findIndex((ticket) => window.location.pathname.endsWith(ticket.id));
-    const next = current < 0 ? (direction === 1 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, current + direction));
-    router.push(`/inbox/${items[next].id}`);
-  }, [data, router]);
+  const moveTicketFocus = useCallback((direction: 1 | -1) => {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/inbox/"]'));
+    if (!links.length) return;
+    const current = links.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = current < 0 ? (direction === 1 ? 0 : links.length - 1) : Math.max(0, Math.min(links.length - 1, current + direction));
+    links[next].focus();
+  }, []);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.metaKey || event.ctrlKey || event.altKey || target?.matches("input, textarea, select, [contenteditable=true]")) return;
-      if (event.key.toLowerCase() === "j") { event.preventDefault(); openRelativeTicket(1); }
-      if (event.key.toLowerCase() === "k") { event.preventDefault(); openRelativeTicket(-1); }
+      if (event.key.toLowerCase() === "j") { event.preventDefault(); moveTicketFocus(1); }
+      if (event.key.toLowerCase() === "k") { event.preventDefault(); moveTicketFocus(-1); }
       if (event.key === "/") { event.preventDefault(); document.getElementById("inbox-search")?.focus(); }
     };
     window.addEventListener("keydown", handler); return () => window.removeEventListener("keydown", handler);
-  }, [openRelativeTicket]);
+  }, [moveTicketFocus]);
 
   const allOnPageSelected = Boolean(data?.items.length && data.items.every((ticket) => selected.includes(ticket.id)));
   const toggleAll = () => setSelected(allOnPageSelected ? [] : (data?.items ?? []).map((ticket) => ticket.id));
@@ -139,14 +143,14 @@ export default function InboxPage() {
           <select aria-label="Bulk priority" value={bulkPriority} onChange={(e) => setBulkPriority(e.target.value as TicketPriority | "")} className={inputClass}><option value="">Set priority…</option>{Object.entries(priorityLabels).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
           <select aria-label="Bulk agent" value={bulkAgent} onChange={(e) => setBulkAgent(e.target.value)} className={inputClass}><option value="">Set agent…</option><option value="__unassign">Unassign</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.full_name || a.id.slice(0,8)}</option>)}</select>
           <select aria-label="Bulk team" value={bulkTeam} onChange={(e) => setBulkTeam(e.target.value)} className={inputClass}><option value="">Transfer team…</option>{(teamsQuery.data?.items ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-          <button disabled={bulkBusy || (!bulkStatus && !bulkPriority && !bulkAgent)} onClick={runBulkUpdate} className="h-10 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white disabled:opacity-40">{bulkBusy ? "Applying…" : "Apply changes"}</button>
+          <button disabled={bulkBusy || (!bulkStatus && !bulkPriority && !bulkAgent && !bulkTeam)} onClick={runBulkUpdate} className="h-10 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white disabled:opacity-40">{bulkBusy ? "Applying…" : "Apply changes"}</button>
           <button onClick={() => { setSelected([]); setBulkError(""); }} className="px-2 text-sm text-gray-500">Cancel</button>
           {bulkError && <p role="alert" className="w-full text-xs text-amber-700 dark:text-amber-300">{bulkError}</p>}
         </div>}
         {ticketsQuery.isPending ? <div className="space-y-3 p-5">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800"/>)}</div>
         : ticketsQuery.isError ? <div className="p-10 text-center"><p className="font-medium text-red-600">Could not load tickets</p><p className="mt-1 text-sm text-gray-500">{(ticketsQuery.error as Error).message}</p><button onClick={() => ticketsQuery.refetch()} className="mt-4 rounded-xl border border-gray-200 px-4 py-2 text-sm dark:border-gray-700">Try again</button></div>
         : data?.items.length ? <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          <div className="flex items-center gap-3 px-4 py-2 text-xs text-gray-500 sm:px-5"><input type="checkbox" aria-label="Select all tickets on this page" checked={allOnPageSelected} onChange={toggleAll}/><span>Select all on this page</span><span className="ml-auto">Updated recently</span></div>
+          <div className="flex items-center gap-3 px-4 py-2 text-xs text-gray-500 sm:px-5"><input type="checkbox" aria-label="Select all tickets on this page" checked={allOnPageSelected} onChange={toggleAll}/><span>Select all on this page</span><span className="ml-auto">Sort: recently updated</span></div>
           {data.items.map((ticket: Ticket) => <div key={ticket.id} className="flex items-center gap-3 px-4 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.03] sm:px-5"><input type="checkbox" aria-label={`Select ticket #${ticket.ticket_number}`} checked={selected.includes(ticket.id)} onChange={() => toggleOne(ticket.id)} className="shrink-0"/><Link href={`/inbox/${ticket.id}`} className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-400">#{ticket.ticket_number}</span><h2 className="truncate text-sm font-semibold text-gray-900 dark:text-white">{ticket.subject}</h2></div><p className="mt-1 truncate text-sm text-gray-500 dark:text-gray-400">{ticket.customer.full_name} <span className="mx-1 text-gray-300">·</span>{ticket.customer.email}</p><div className="mt-2 flex flex-wrap items-center gap-2"><Badge tone={statusTone(ticket.status)}>{statusLabels[ticket.status]}</Badge><Badge tone={priorityTone(ticket.priority)}>{priorityLabels[ticket.priority]}</Badge>{ticket.team && <span className="text-xs text-gray-500 dark:text-gray-400">{ticket.team.name}</span>}{ticket.category && <span className="text-xs text-gray-400">· {ticket.category.name}</span>}</div></div><div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end"><span className="text-xs text-gray-400">Updated {timeAgo(ticket.updated_at)}</span><span className="text-xs font-medium text-brand-600 dark:text-brand-300">Open ticket →</span></div></Link></div>)}
         </div> : <div className="px-5 py-16 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 dark:bg-gray-800">▤</div><h2 className="mt-4 text-sm font-semibold text-gray-900 dark:text-white">No tickets found</h2><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Try changing your view or clearing some filters.</p></div>}
         <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 dark:border-gray-800 sm:px-5"><p className="text-xs text-gray-500 dark:text-gray-400">Page {page} of {totalPages} · <kbd>J</kbd>/<kbd>K</kbd> navigate · <kbd>/</kbd> search</p><div className="flex gap-2"><button disabled={page<=1} onClick={() => {setPage((v)=>v-1);setSelected([]);}} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300">Previous</button><button disabled={page>=totalPages} onClick={() => {setPage((v)=>v+1);setSelected([]);}} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300">Next</button></div></div>
