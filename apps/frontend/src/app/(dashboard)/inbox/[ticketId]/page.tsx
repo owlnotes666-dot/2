@@ -27,6 +27,7 @@ export default function TicketDetailsPage() {
   const [isCopilotModalOpen, setIsCopilotModalOpen] = useState(false);
   const [isSmartReplyModalOpen, setIsSmartReplyModalOpen] = useState(false);
   const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);
+  const [isSimilarTicketsModalOpen, setIsSimilarTicketsModalOpen] = useState(false);
   const [duplicateNotice, setDuplicateNotice] = useState("");
   const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
@@ -83,6 +84,7 @@ export default function TicketDetailsPage() {
 
   const similarTicketsMutation = useMutation({
     mutationFn: () => copilotService.findSimilarTickets(ticketId),
+    onSuccess: () => setIsSimilarTicketsModalOpen(true),
     onError: (error) => setDuplicateNotice((error as Error).message),
   });
 
@@ -239,49 +241,26 @@ export default function TicketDetailsPage() {
             <button type="button" onClick={() => similarTicketsMutation.mutate()} disabled={similarTicketsMutation.isPending}
               className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
               {similarTicketsMutation.isPending ? "Searching similar tickets..." : similarTicketsMutation.data ? "Refresh similar tickets" : "Find similar tickets"}
-            </button>
-            {duplicateNotice && <p role="status" className="mt-3 text-xs text-gray-600 dark:text-gray-300">{duplicateNotice}</p>}
-            {similarTicketsMutation.data && (
-              <div className="mt-4 space-y-3">
-                {similarTicketsMutation.data.items.length === 0 && <p className="text-sm text-gray-500">No similar tickets found yet.</p>}
-                {similarTicketsMutation.data.items.map((item) => (
-                  <article key={item.ticket_id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link href={`/inbox/${item.ticket_id}`} className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
-                        #{item.ticket_number} · {item.subject}
-                      </Link>
-                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${item.confidence === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : item.confidence === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
-                        {item.confidence} confidence
-                      </span>
-                    </div>
-                    <p className="mt-2 text-xs text-gray-500">Status: {item.status} · Priority: {item.priority} · Team: {item.team_name || "Unassigned"}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                      <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Similarity <strong>{Math.round(item.similarity * 100)}%</strong></p>
-                      <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Duplicate probability <strong>{Math.round(item.duplicate_probability * 100)}%</strong></p>
-                    </div>
-                    <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{item.rationale}</p>
-                    <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-800">
-                      <p><strong>Problem:</strong> {item.problem_summary}</p>
-                      <p><strong>Recorded solution:</strong> {item.solution_summary}</p>
-                    </div>
-                    <p className="mt-2 text-[11px] text-gray-500">If confirmed, this current ticket will be marked as a duplicate of #{item.ticket_number} (canonical ticket). No merge or closure occurs.</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "confirmed_duplicate" })}
-                        disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
-                        Mark as duplicate
-                      </button>
-                      <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "not_duplicate" })}
-                        disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300">
-                        Not a duplicate
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                      {similarTicketsMutation.data && (
+              <div className="mt-4 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">Similar ticket analysis ready</span>
+                  <span className="text-[10px] text-gray-400">{similarTicketsMutation.data.items.length} matches</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSimilarTicketsModalOpen(true)}
+                  className="mt-3 w-full rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                >
+                  View similar & duplicate analysis
+                </button>
               </div>
             )}
           </section>
           <section className={`${panelClass} p-5`}>
             <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>
                 <p className="mt-1 text-xs leading-5 text-gray-500">Review the suggested team and ticket risk. Nothing changes until you confirm a transfer.</p>
@@ -511,6 +490,72 @@ export default function TicketDetailsPage() {
           </section>
         </aside>
       </div>
+      {isSimilarTicketsModalOpen && similarTicketsMutation.data && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsSimilarTicketsModalOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="similar-tickets-modal-title"
+            className="flex max-h-[min(85vh,820px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+          >
+            <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+              <div>
+                <h2 id="similar-tickets-modal-title" className="text-base font-semibold text-gray-900 dark:text-white">Similar & Duplicate Tickets</h2>
+                <p className="mt-1 text-xs text-gray-500">AI analysis is advisory. Agent decisions are required; no tickets are merged or closed.</p>
+              </div>
+              <button type="button" onClick={() => setIsSimilarTicketsModalOpen(false)} aria-label="Close similar ticket analysis" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-white">
+                <span aria-hidden="true" className="text-xl leading-none">×</span>
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+              {similarTicketsMutation.data.items.length === 0 && <p className="text-sm text-gray-500">No similar tickets found yet.</p>}
+              {similarTicketsMutation.data.items.map((item) => (
+                <article key={item.ticket_id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/inbox/${item.ticket_id}`} className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
+                      #{item.ticket_number} · {item.subject}
+                    </Link>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${item.confidence === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : item.confidence === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
+                      {item.confidence} confidence
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">Status: {item.status} · Priority: {item.priority} · Team: {item.team_name || "Unassigned"}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                    <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Similarity <strong>{Math.round(item.similarity * 100)}%</strong></p>
+                    <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Duplicate probability <strong>{Math.round(item.duplicate_probability * 100)}%</strong></p>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{item.rationale}</p>
+                  <div className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-800">
+                    <p><strong>Problem:</strong> {item.problem_summary}</p>
+                    <p><strong>Recorded solution:</strong> {item.solution_summary}</p>
+                  </div>
+                  <p className="mt-2 text-[11px] text-gray-500">If confirmed, this current ticket will be marked as a duplicate of #{item.ticket_number} (canonical ticket). No merge or closure occurs.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "confirmed_duplicate" })}
+                      disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
+                      Mark as duplicate
+                    </button>
+                    <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "not_duplicate" })}
+                      disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300">
+                      Not a duplicate
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
+              <span role="status" className="text-xs text-gray-500">{duplicateNotice}</span>
+              <button type="button" onClick={() => setIsSimilarTicketsModalOpen(false)} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Close</button>
+            </footer>
+          </section>
+        </div>
+      )}
       {isRoutingModalOpen && routingMutation.data && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm"
