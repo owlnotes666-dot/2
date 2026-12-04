@@ -37,6 +37,14 @@ export default function TicketDetailsPage() {
     enabled: Boolean(ticketId),
   });
   const ticket = ticketQuery.data;
+  const duplicateRelationshipsQuery = useQuery({
+    queryKey: ["support-ticket-duplicate-relationships", ticketId],
+    queryFn: () => inboxService.getDuplicateRelationships([ticketId]),
+    enabled: Boolean(ticketId && ticket),
+  });
+  const duplicateRelationships = duplicateRelationshipsQuery.data?.items ?? [];
+  const duplicateOf = duplicateRelationships.find((item) => item.relationship === "duplicate_of");
+  const duplicateTickets = duplicateRelationships.filter((item) => item.relationship === "has_duplicate");
   const slaQuery = useQuery({
     queryKey: ["support-ticket-sla", ticketId],
     queryFn: () => slaService.getTicketSLA(ticketId),
@@ -96,8 +104,14 @@ export default function TicketDetailsPage() {
 
   const duplicateReviewMutation = useMutation({
     mutationFn: ({ similarTicketId, decision }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate" }) => copilotService.reviewDuplicate(ticketId, similarTicketId, decision),
-    onSuccess: (_, variables) => {
-      setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Ticket marked as a confirmed duplicate. No ticket was closed or merged." : "AI duplicate recommendation rejected.");
+    onSuccess: async (_, variables) => {
+      setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Duplicate relationship saved. Ticket status and messages were not changed." : "Duplicate relationship removed or AI recommendation rejected.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["support-ticket-duplicate-relationships", ticketId] }),
+        queryClient.invalidateQueries({ queryKey: ["support-ticket", ticketId] }),
+        queryClient.invalidateQueries({ queryKey: ["support-tickets"] }),
+        queryClient.invalidateQueries({ queryKey: ["support-inbox-duplicate-relationships"] }),
+      ]);
     },
     onError: (error) => setDuplicateNotice((error as Error).message),
   });
@@ -214,7 +228,11 @@ export default function TicketDetailsPage() {
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><Link href="/inbox" className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">← Back to Inbox</Link><p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Ticket #{ticket.ticket_number}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{ticket.subject}</h1><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{ticket.customer.full_name} · {ticket.customer.email}</p></div>
+        <div><Link href="/inbox" className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">← Back to Inbox</Link><p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Ticket #{ticket.ticket_number}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{ticket.subject}</h1>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {duplicateOf && <span className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300">Duplicate of <Link className="underline" href={"/inbox/" + duplicateOf.related_ticket_id}>#{duplicateOf.related_ticket_number} · {duplicateOf.related_subject}</Link></span>}
+            {duplicateTickets.length > 0 && <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">Has {duplicateTickets.length} linked duplicate{duplicateTickets.length === 1 ? "" : "s"}</span>}
+          </div><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{ticket.customer.full_name} · {ticket.customer.email}</p></div>
         <div className="flex flex-wrap gap-2"><span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.team?.name ?? "No team"}</span><span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.category?.name ?? "Uncategorized"}</span></div>
       </div>
 
@@ -421,6 +439,26 @@ export default function TicketDetailsPage() {
               </div>
             )}
           </section>
+          {(duplicateOf || duplicateTickets.length > 0) && (
+            <section className={panelClass + " p-5"}>
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Duplicate relationships</h2>
+              {duplicateRelationshipsQuery.isError && <p role="alert" className="mt-2 text-xs text-red-600">Could not load duplicate relationships.</p>}
+              {duplicateOf && (
+                <div className="mt-3 rounded-xl border border-red-100 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-500/10">
+                  <p className="text-xs font-semibold text-red-800 dark:text-red-200">This ticket is a duplicate of</p>
+                  <Link href={"/inbox/" + duplicateOf.related_ticket_id} className="mt-1 block text-sm font-semibold text-red-700 hover:underline dark:text-red-300">#{duplicateOf.related_ticket_number} · {duplicateOf.related_subject}</Link>
+                  <p className="mt-1 text-[11px] text-red-700/80 dark:text-red-300/80">Reviewed {dateLabel(duplicateOf.reviewed_at)}</p>
+                  <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: duplicateOf.related_ticket_id, decision: "not_duplicate" })} disabled={duplicateReviewMutation.isPending} className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-gray-900 dark:text-red-300">Remove duplicate link</button>
+                </div>
+              )}
+              {duplicateTickets.length > 0 && (
+                <ul className="mt-3 space-y-2">
+                  {duplicateTickets.map((item) => <li key={item.related_ticket_id} className="rounded-xl bg-gray-50 p-3 dark:bg-gray-800/70"><Link href={"/inbox/" + item.related_ticket_id} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">#{item.related_ticket_number} · {item.related_subject}</Link></li>)}
+                </ul>
+              )}
+              {duplicateNotice && <p role="status" className="mt-3 text-xs text-gray-600 dark:text-gray-300">{duplicateNotice}</p>}
+            </section>
+          )}
           <section className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Ticket properties</h2>
             <label className="mt-5 block text-xs font-medium text-gray-500">Status</label>
@@ -590,7 +628,7 @@ export default function TicketDetailsPage() {
                     </button>
                     <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "not_duplicate" })}
                       disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300">
-                      Not a duplicate
+                      {duplicateOf?.related_ticket_id === item.ticket_id ? "Undo duplicate mark" : "Not a duplicate"}
                     </button>
                   </div>
                 </article>
