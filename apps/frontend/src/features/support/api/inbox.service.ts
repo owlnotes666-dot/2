@@ -53,6 +53,18 @@ export interface TicketActivityEvent {
   metadata: Record<string, unknown>;
   created_at: string;
 }
+export interface TicketDuplicateRelationship {
+  ticket_id: string;
+  relationship: "duplicate_of" | "has_duplicate";
+  related_ticket_id: string;
+  related_ticket_number: number;
+  related_subject: string;
+  reviewed_at: string;
+}
+export interface TicketDuplicateRelationships {
+  items: TicketDuplicateRelationship[];
+}
+
 export interface TicketList {
   items: Ticket[];
   total: number;
@@ -104,6 +116,11 @@ export const inboxService = {
     if (filters.assigned_agent_id) params.set("assigned_agent_id", filters.assigned_agent_id);
     if (filters.search?.trim()) params.set("search", filters.search.trim());
     return apiRequest<TicketList>(`/support/tickets?${params.toString()}`);
+  },
+  getDuplicateRelationships(ticketIds: string[]) {
+    const params = new URLSearchParams();
+    ticketIds.forEach((id) => params.append("ticket_ids", id));
+    return apiRequest<TicketDuplicateRelationships>(`/support/tickets/duplicate-relationships?${params.toString()}`);
   },
   getTicket(id: string) {
     return apiRequest<TicketDetails>(`/support/tickets/${id}`);
