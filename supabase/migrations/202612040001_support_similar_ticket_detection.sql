@@ -71,6 +71,34 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION support.get_ticket_embedding_fingerprints(
+    p_ticket_ids uuid[]
+)
+RETURNS TABLE (ticket_id uuid, content_fingerprint text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+    IF auth.uid() IS NULL OR NOT EXISTS (
+        SELECT 1 FROM support.profiles p
+        WHERE p.id = auth.uid() AND p.is_active = true
+          AND p.role IN ('admin'::support.support_role, 'agent'::support.support_role)
+    ) THEN
+        RAISE EXCEPTION 'Active Support access required.' USING ERRCODE = 'P0001';
+    END IF;
+    IF p_ticket_ids IS NULL OR cardinality(p_ticket_ids) > 500 THEN
+        RAISE EXCEPTION 'Invalid ticket id batch.' USING ERRCODE = 'P0001';
+    END IF;
+
+    RETURN QUERY
+    SELECT e.ticket_id, e.content_fingerprint
+    FROM support.ticket_embeddings e
+    WHERE e.ticket_id = ANY(p_ticket_ids)
+      AND support.can_access_ticket(e.ticket_id);
+END;
+$;
+
 CREATE OR REPLACE FUNCTION support.search_similar_tickets(
     p_source_ticket_id uuid,
     p_query_embedding extensions.vector(1024),
@@ -185,10 +213,13 @@ $$;
 
 ALTER FUNCTION support.upsert_ticket_embedding(uuid, extensions.vector, text) OWNER TO postgres;
 ALTER FUNCTION support.search_similar_tickets(uuid, extensions.vector, integer, double precision) OWNER TO postgres;
+ALTER FUNCTION support.get_ticket_embedding_fingerprints(uuid[]) OWNER TO postgres;
 ALTER FUNCTION support.record_ticket_duplicate_review(uuid, uuid, text) OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.upsert_ticket_embedding(uuid, extensions.vector, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION support.search_similar_tickets(uuid, extensions.vector, integer, double precision) FROM PUBLIC;
+REVOKE ALL ON FUNCTION support.get_ticket_embedding_fingerprints(uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION support.record_ticket_duplicate_review(uuid, uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION support.upsert_ticket_embedding(uuid, extensions.vector, text) TO authenticated, postgres;
 GRANT EXECUTE ON FUNCTION support.search_similar_tickets(uuid, extensions.vector, integer, double precision) TO authenticated, postgres;
+GRANT EXECUTE ON FUNCTION support.get_ticket_embedding_fingerprints(uuid[]) TO authenticated, postgres;
 GRANT EXECUTE ON FUNCTION support.record_ticket_duplicate_review(uuid, uuid, text) TO authenticated, postgres;
