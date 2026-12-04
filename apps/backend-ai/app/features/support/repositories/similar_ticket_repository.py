@@ -51,3 +51,13 @@ class SimilarTicketRepository:
             },
         ).execute()
         return response.data[0] if isinstance(response.data, list) and response.data else response.data
+
+
+    def list_relationships(self, ticket_ids: list[UUID]) -> list[dict]:
+        if not ticket_ids:
+            return []
+        response = self.client.schema("support").rpc(
+            "get_ticket_duplicate_relationships",
+            {"p_ticket_ids": [str(ticket_id) for ticket_id in ticket_ids]},
+        ).execute()
+        return response.data or []
