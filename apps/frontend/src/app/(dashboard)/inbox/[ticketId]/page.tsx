@@ -26,7 +26,8 @@ export default function TicketDetailsPage() {
   const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
   const [isCopilotModalOpen, setIsCopilotModalOpen] = useState(false);
   const [isSmartReplyModalOpen, setIsSmartReplyModalOpen] = useState(false);
-  const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);\n  const [duplicateNotice, setDuplicateNotice] = useState("");
+  const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);
+  const [duplicateNotice, setDuplicateNotice] = useState("");
   const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
   const ticketQuery = useQuery({
@@ -80,7 +81,20 @@ export default function TicketDetailsPage() {
     },
   });
 
-  const similarTicketsMutation = useMutation({\n    mutationFn: () => copilotService.findSimilarTickets(ticketId),\n    onError: (error) => setDuplicateNotice((error as Error).message),\n  });\n\n  const duplicateReviewMutation = useMutation({\n    mutationFn: ({ similarTicketId, decision }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate" }) => copilotService.reviewDuplicate(ticketId, similarTicketId, decision),\n    onSuccess: (_, variables) => {\n      setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Ticket marked as a confirmed duplicate. No ticket was closed or merged." : "AI duplicate recommendation rejected.");\n    },\n    onError: (error) => setDuplicateNotice((error as Error).message),\n  });\n\n  const routingMutation = useMutation({
+  const similarTicketsMutation = useMutation({
+    mutationFn: () => copilotService.findSimilarTickets(ticketId),
+    onError: (error) => setDuplicateNotice((error as Error).message),
+  });
+
+  const duplicateReviewMutation = useMutation({
+    mutationFn: ({ similarTicketId, decision }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate" }) => copilotService.reviewDuplicate(ticketId, similarTicketId, decision),
+    onSuccess: (_, variables) => {
+      setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Ticket marked as a confirmed duplicate. No ticket was closed or merged." : "AI duplicate recommendation rejected.");
+    },
+    onError: (error) => setDuplicateNotice((error as Error).message),
+  });
+
+  const routingMutation = useMutation({
     mutationFn: () => copilotService.analyzeTicketRouting(ticketId),
   });
 
