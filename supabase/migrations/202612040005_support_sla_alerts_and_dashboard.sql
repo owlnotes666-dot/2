@@ -46,15 +46,15 @@ BEGIN
         JOIN support.sla_policies p ON p.id=s.policy_id
         CROSS JOIN LATERAL (
             SELECT 'first_response_breached'::text AS alert_type
-            WHERE s.first_responded_at IS NULL
-              AND s.first_response_due_at < now()
-              AND s.first_response_breached_at IS NULL
+            WHERE s.first_response_breached_at IS NOT NULL
+               OR (s.first_responded_at IS NULL
+                   AND s.first_response_due_at < now())
             UNION ALL
             SELECT 'resolution_breached'::text
-            WHERE s.resolved_at IS NULL
-              AND t.status::text NOT IN ('resolved','closed')
-              AND s.resolution_due_at < now()
-              AND s.resolution_breached_at IS NULL
+            WHERE s.resolution_breached_at IS NOT NULL
+               OR (s.resolved_at IS NULL
+                   AND t.status::text NOT IN ('resolved','closed')
+                   AND s.resolution_due_at < now())
             UNION ALL
             SELECT 'first_response_at_risk'::text
             WHERE s.first_responded_at IS NULL
@@ -158,9 +158,9 @@ BEGIN
     SELECT jsonb_build_object(
         'total_active', count(*) FILTER (WHERE t.status::text NOT IN ('resolved','closed')),
         'breached_tickets', count(*) FILTER (
-            WHERE t.status::text NOT IN ('resolved','closed')
-              AND (s.first_response_breached_at IS NOT NULL OR s.resolution_breached_at IS NOT NULL
-                   OR s.first_response_due_at < now() OR s.resolution_due_at < now())
+            WHERE s.first_response_breached_at IS NOT NULL OR s.resolution_breached_at IS NOT NULL
+              OR (t.status::text NOT IN ('resolved','closed') AND
+                  (s.first_response_due_at < now() OR s.resolution_due_at < now()))
         ),
         'at_risk_tickets', count(*) FILTER (
             WHERE t.status::text NOT IN ('resolved','closed')
