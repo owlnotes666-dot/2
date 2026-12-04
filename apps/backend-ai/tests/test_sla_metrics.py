@@ -1,6 +1,5 @@
 from datetime import datetime, time, timezone
 
-import pytest
 
 from app.features.support.services.business_hours import BusinessCalendar
 from app.features.support.services.sla_service import _sla_metric
