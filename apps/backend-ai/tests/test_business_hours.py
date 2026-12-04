@@ -13,8 +13,8 @@ from app.features.support.services.business_hours import (
 
 def test_europe_friday_deadline_skips_weekend():
     calendar = default_calendar("europe")
-    start = datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc)  # 17:00 Berlin
-    assert add_business_minutes(start, 120, calendar) == datetime(2026, 12, 7, 10, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc)  # 16:00 Berlin
+    assert add_business_minutes(start, 120, calendar) == datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc)
 
 
 def test_deadline_starts_at_opening_when_created_outside_hours():
