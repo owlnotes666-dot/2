@@ -113,7 +113,7 @@ def _local_bounds(day: date, calendar: BusinessCalendar, zone: ZoneInfo) -> tupl
 
 def add_business_minutes(start_at: datetime, minutes: int, calendar: BusinessCalendar) -> datetime:
     """Add business minutes, skipping weekends, holidays and off-hours."""
-    if isinstance(minutes, bool) or minutes < 0:
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 0:
         raise ValueError("Business minutes must be a non-negative integer.")
     if start_at.tzinfo is None or start_at.utcoffset() is None:
         raise ValueError("start_at must be timezone-aware.")
@@ -133,9 +133,18 @@ def add_business_minutes(start_at: datetime, minutes: int, calendar: BusinessCal
         elif current >= closing:
             current = datetime.combine(current.date() + timedelta(days=1), calendar.opens_at, tzinfo=zone)
             continue
-        available = int((closing - current).total_seconds() // 60)
+        current_utc = current.astimezone(timezone.utc)
+        opening_utc = opening.astimezone(timezone.utc)
+        closing_utc = closing.astimezone(timezone.utc)
+        if current_utc < opening_utc:
+            current = opening
+            current_utc = opening_utc
+        elif current_utc >= closing_utc:
+            current = datetime.combine(current.date() + timedelta(days=1), calendar.opens_at, tzinfo=zone)
+            continue
+        available = int((closing_utc - current_utc).total_seconds() // 60)
         if remaining <= available:
-            return (current + timedelta(minutes=remaining)).astimezone(timezone.utc)
+            return (current_utc + timedelta(minutes=remaining)).astimezone(timezone.utc)
         remaining -= available
         current = datetime.combine(current.date() + timedelta(days=1), calendar.opens_at, tzinfo=zone)
     raise ValueError("Unable to calculate business deadline within the supported horizon.")
@@ -154,7 +163,8 @@ def business_minutes_between(start_at: datetime, end_at: datetime, calendar: Bus
     while cursor.date() <= finish.date():
         if _is_working_day(cursor.date(), calendar):
             opening, closing = _local_bounds(cursor.date(), calendar, zone)
-            left, right = max(cursor, opening), min(finish, closing)
+            left = max(cursor.astimezone(timezone.utc), opening.astimezone(timezone.utc))
+            right = min(finish.astimezone(timezone.utc), closing.astimezone(timezone.utc))
             if right > left:
                 total += int((right - left).total_seconds() // 60)
         cursor = datetime.combine(cursor.date() + timedelta(days=1), time.min, tzinfo=zone)
