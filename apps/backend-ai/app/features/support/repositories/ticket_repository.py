@@ -118,28 +118,40 @@ class TicketRepository:
                     .table("tickets")
                     .select("id")
                     .ilike("subject", pattern)
+                    .limit(1000)
                     .execute()
                 )
                 matching_ticket_ids.update(
                     item["id"] for item in (subject_matches.data or [])
                 )
 
-                customer_matches = (
+                name_matches = (
                     self.client.schema("support")
                     .table("customers")
                     .select("id")
-                    .or_(f"full_name.ilike.{pattern},email.ilike.{pattern}")
+                    .ilike("full_name", pattern)
+                    .limit(500)
                     .execute()
                 )
-                customer_ids = [
-                    item["id"] for item in (customer_matches.data or [])
-                ]
+                email_matches = (
+                    self.client.schema("support")
+                    .table("customers")
+                    .select("id")
+                    .ilike("email", pattern)
+                    .limit(500)
+                    .execute()
+                )
+                customer_ids = list({
+                    item["id"]
+                    for item in (name_matches.data or []) + (email_matches.data or [])
+                })
                 if customer_ids:
                     customer_ticket_matches = (
                         self.client.schema("support")
                         .table("tickets")
                         .select("id")
                         .in_("customer_id", customer_ids)
+                        .limit(1000)
                         .execute()
                     )
                     matching_ticket_ids.update(
@@ -151,6 +163,7 @@ class TicketRepository:
                     .table("messages")
                     .select("conversation_id")
                     .ilike("content", pattern)
+                    .limit(1000)
                     .execute()
                 )
                 conversation_ids = list({
@@ -163,6 +176,7 @@ class TicketRepository:
                         .table("conversations")
                         .select("ticket_id")
                         .in_("id", conversation_ids)
+                        .limit(1000)
                         .execute()
                     )
                     matching_ticket_ids.update(
