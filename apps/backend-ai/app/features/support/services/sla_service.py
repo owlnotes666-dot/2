@@ -251,10 +251,18 @@ def get_sla_dashboard_metrics(user: SupportUser):
         # Dashboard averages must use business-time semantics, not elapsed
         # wall-clock minutes across nights and weekends.
         client = _client(user)
-        rows = client.schema("support").table("ticket_sla").select(
-            "created_at,first_responded_at,resolution_started_at,resolved_at,calendar_id,"
-            "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays)"
-        ).execute().data or []
+        rows = []
+        page_size = 500
+        offset = 0
+        while True:
+            page_rows = client.schema("support").table("ticket_sla").select(
+                "created_at,first_responded_at,resolution_started_at,resolved_at,calendar_id,"
+                "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays)"
+            ).order("created_at").range(offset, offset + page_size - 1).execute().data or []
+            rows.extend(page_rows)
+            if len(page_rows) < page_size:
+                break
+            offset += page_size
         calendar_ids = list({row["calendar_id"] for row in rows})
         holiday_rows = []
         if calendar_ids:
