@@ -101,6 +101,18 @@ export default function TicketDetailsPage() {
     onSuccess: () => setIsSimilarTicketsModalOpen(true),
     onError: (error) => setDuplicateNotice((error as Error).message),
   });
+  const similarCandidateIds = similarTicketsMutation.data?.items.map((item) => item.ticket_id) ?? [];
+  const candidateDuplicateRelationshipsQuery = useQuery({
+    queryKey: ["support-similar-candidate-duplicate-relationships", similarCandidateIds],
+    queryFn: () => inboxService.getDuplicateRelationships(similarCandidateIds),
+    enabled: isSimilarTicketsModalOpen && similarCandidateIds.length > 0,
+    staleTime: 30_000,
+  });
+  const candidateAlreadyDuplicate = new Set(
+    (candidateDuplicateRelationshipsQuery.data?.items ?? [])
+      .filter((relationship) => relationship.relationship === "duplicate_of")
+      .map((relationship) => relationship.ticket_id),
+  );
 
   const duplicateReviewMutation = useMutation({
     mutationFn: ({ similarTicketId, decision, sourceTicketId }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate"; sourceTicketId?: string }) => copilotService.reviewDuplicate(sourceTicketId ?? ticketId, similarTicketId, decision),
@@ -109,6 +121,8 @@ export default function TicketDetailsPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["support-ticket-duplicate-relationships"] }),
         queryClient.invalidateQueries({ queryKey: ["support-ticket", ticketId] }),
+        queryClient.invalidateQueries({ queryKey: ["support-ticket", variables.sourceTicketId ?? ticketId] }),
+        queryClient.invalidateQueries({ queryKey: ["support-ticket", variables.similarTicketId] }),
         queryClient.invalidateQueries({ queryKey: ["support-tickets"] }),
         queryClient.invalidateQueries({ queryKey: ["support-inbox-duplicate-relationships"] }),
       ]);
@@ -623,8 +637,10 @@ export default function TicketDetailsPage() {
                   <p className="mt-2 text-[11px] text-gray-500">If confirmed, this current ticket will be marked as a duplicate of #{item.ticket_number} (canonical ticket). No merge or closure occurs.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "confirmed_duplicate" })}
-                      disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
-                      Mark as duplicate
+                      disabled={duplicateReviewMutation.isPending || duplicateRelationshipsQuery.isLoading || duplicateRelationshipsQuery.isError || duplicateTickets.length > 0 || candidateDuplicateRelationshipsQuery.isLoading || candidateDuplicateRelationshipsQuery.isError || candidateAlreadyDuplicate.has(item.ticket_id)}
+                      title={duplicateTickets.length > 0 ? "This ticket is already the canonical ticket for other duplicates." : candidateAlreadyDuplicate.has(item.ticket_id) ? "This candidate is already marked as a duplicate of another ticket." : undefined}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
+                      {duplicateTickets.length > 0 ? "Already canonical" : candidateAlreadyDuplicate.has(item.ticket_id) ? "Candidate is a duplicate" : "Mark as duplicate"}
                     </button>
                     <button type="button" onClick={() => {
                       const reverseRelationship = duplicateTickets.find((relationship) => relationship.related_ticket_id === item.ticket_id);
