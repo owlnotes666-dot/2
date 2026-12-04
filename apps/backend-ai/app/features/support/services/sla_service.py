@@ -1,12 +1,13 @@
 import logging
-from datetime import time
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 from uuid import UUID
 
 from fastapi import HTTPException, status
 
 from app.core.dependencies.support_auth import SupportUser
 from app.core.supabase import get_supabase_user_client
-from app.features.support.schemas.sla import (
+from app.features.support.services.business_hours import BusinessCalendar, business_minutes_between\nfrom app.features.support.schemas.sla import (
     BusinessCalendarResponse,
     BusinessCalendarUpsertRequest,
     SLAPolicyResponse,
@@ -98,3 +99,96 @@ def upsert_sla_policy(user: SupportUser, payload: SLAPolicyUpsertRequest):
         logger.exception("Unable to save SLA policy.")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail="Unable to save SLA policy.") from None
+
+
+
+def _sla_metric(start_at: datetime, due_at: datetime, completed_at: datetime | None,
+                target_minutes: int, warning_percent: int, calendar: BusinessCalendar,
+                now: datetime) -> tuple[str, int | None, float]:
+    elapsed = business_minutes_between(start_at, min(completed_at or now, due_at), calendar)
+    consumed = round(min(100.0, max(0.0, elapsed / max(target_minutes, 1) * 100)), 1)
+    if completed_at is not None:
+        return "completed", 0, consumed
+    if now >= due_at:
+        return "breached", 0, 100.0
+    remaining = business_minutes_between(now, due_at, calendar)
+    state = "at_risk" if consumed >= warning_percent else "on_track"
+    return state, remaining, consumed
+
+
+def get_ticket_sla_summary(user: SupportUser, ticket_id: UUID):
+    from fastapi import HTTPException
+    from app.features.support.schemas.sla import TicketSLASummary
+
+    try:
+        client = _client(user)
+        ticket = client.schema("support").table("tickets").select(
+            "id,created_at,status"
+        ).eq("id", str(ticket_id)).limit(1).execute().data
+        if not ticket:
+            raise HTTPException(status_code=404, detail="Ticket not found.")
+        row = client.schema("support").table("ticket_sla").select(
+            "ticket_id,calendar_id,policy_id,first_response_due_at,resolution_due_at,"
+            "first_responded_at,resolved_at,created_at,"
+            "calendar:business_calendars!ticket_sla_calendar_id_fkey(code,timezone,opens_at,closes_at,workdays),"
+            "policy:sla_policies!ticket_sla_policy_id_fkey(first_response_minutes,resolution_minutes,warning_percent)"
+        ).eq("ticket_id", str(ticket_id)).limit(1).execute().data
+        if not row:
+            return None
+        row = row[0]
+        calendar_row = row["calendar"]
+        policy = row["policy"]
+        zone = ZoneInfo(calendar_row["timezone"])
+        start_at = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
+        now = datetime.now(timezone.utc)
+        start_date = (start_at.astimezone(zone).date() - timedelta(days=1)).isoformat()
+        end_date = (now.astimezone(zone).date() + timedelta(days=2)).isoformat()
+        holiday_rows = client.schema("support").table("business_calendar_holidays").select(
+            "holiday_date,is_working_day"
+        ).eq("calendar_id", row["calendar_id"]).gte("holiday_date", start_date).lte(
+            "holiday_date", end_date
+        ).execute().data or []
+        holidays = frozenset(
+            date.fromisoformat(item["holiday_date"])
+            for item in holiday_rows if not item["is_working_day"]
+        )
+        working_overrides = frozenset(
+            date.fromisoformat(item["holiday_date"])
+            for item in holiday_rows if item["is_working_day"]
+        )
+        calendar = BusinessCalendar(
+            code=calendar_row["code"], timezone=calendar_row["timezone"],
+            opens_at=time.fromisoformat(calendar_row["opens_at"]),
+            closes_at=time.fromisoformat(calendar_row["closes_at"]),
+            workdays=frozenset(calendar_row["workdays"]),
+            holidays=holidays, working_day_overrides=working_overrides,
+        )
+        first_due = datetime.fromisoformat(row["first_response_due_at"].replace("Z", "+00:00")) if row["first_response_due_at"] else None
+        resolution_due = datetime.fromisoformat(row["resolution_due_at"].replace("Z", "+00:00"))
+        first_completed = datetime.fromisoformat(row["first_responded_at"].replace("Z", "+00:00")) if row["first_responded_at"] else None
+        resolved = datetime.fromisoformat(row["resolved_at"].replace("Z", "+00:00")) if row["resolved_at"] else None
+        first_status = first_remaining = first_consumed = None
+        if first_due is not None:
+            first_status, first_remaining, first_consumed = _sla_metric(
+                start_at, first_due, first_completed,
+                policy["first_response_minutes"], policy["warning_percent"], calendar, now
+            )
+        resolution_status, resolution_remaining, resolution_consumed = _sla_metric(
+            start_at, resolution_due, resolved,
+            policy["resolution_minutes"], policy["warning_percent"], calendar, now
+        )
+        return TicketSLASummary(
+            ticket_id=ticket_id, calendar_id=row["calendar_id"], policy_id=row["policy_id"],
+            first_response_due_at=first_due, resolution_due_at=resolution_due,
+            first_responded_at=first_completed, resolved_at=resolved,
+            first_response_remaining_minutes=first_remaining,
+            resolution_remaining_minutes=resolution_remaining,
+            first_response_consumed_percent=first_consumed,
+            resolution_consumed_percent=resolution_consumed,
+            first_response_status=first_status, resolution_status=resolution_status,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Unable to calculate ticket SLA summary.")
+        raise HTTPException(status_code=503, detail="Unable to retrieve ticket SLA.") from None
