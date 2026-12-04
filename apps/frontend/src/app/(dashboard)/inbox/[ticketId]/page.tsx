@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
@@ -89,6 +89,16 @@ export default function TicketDetailsPage() {
     if (message.trim()) sendMutation.mutate();
   };
 
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey || target?.matches("input, textarea, select, [contenteditable=true]")) return;
+      if (event.key.toLowerCase() === "r") { event.preventDefault(); document.getElementById("ticket-reply-composer")?.focus(); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
   if (ticketQuery.isPending) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-gray-200 dark:bg-gray-800" /><div className="h-96 rounded-2xl bg-gray-100 dark:bg-gray-900" /></div>;
   if (ticketQuery.isError || !ticket) return <div className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-gray-900"><h1 className="font-semibold text-gray-900 dark:text-white">Ticket unavailable</h1><p className="mt-2 text-sm text-gray-500">{(ticketQuery.error as Error)?.message ?? "This ticket could not be found or you do not have access."}</p><Link href="/inbox" className="mt-5 inline-flex rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white">Back to Inbox</Link></div>;
 
@@ -111,7 +121,7 @@ export default function TicketDetailsPage() {
           </div>
           <form onSubmit={submitMessage} className="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800"><button type="button" onClick={() => setInternal(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${!internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Reply</button><button type="button" onClick={() => setInternal(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Internal note</button></div><span className="text-xs text-gray-400">{internal ? "Only agents can see this" : "Visible to customer"}</span></div>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Add a private note for your team..." : "Write a reply to the customer..."} className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200" />
+            <textarea id="ticket-reply-composer" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Add a private note for your team..." : "Write a reply to the customer..."} className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200" />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-xs text-gray-500">{notice}</p><button type="submit" disabled={!message.trim() || sendMutation.isPending} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">{sendMutation.isPending ? "Sending..." : internal ? "Add internal note" : "Send reply"}</button></div>
           </form>
         </section>
