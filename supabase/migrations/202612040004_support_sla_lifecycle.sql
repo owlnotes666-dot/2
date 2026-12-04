@@ -248,7 +248,7 @@ BEGIN
         NEW.id, v_calendar_id, v_policy.id,
         support.add_business_minutes(v_created, v_policy.first_response_minutes, v_calendar_id),
         support.add_business_minutes(v_created, v_policy.resolution_minutes, v_calendar_id),
-        now(), now()
+        v_created, now()
     )
     ON CONFLICT (ticket_id) DO NOTHING;
     RETURN NEW;
@@ -302,7 +302,13 @@ BEGIN
     FROM support.conversations WHERE id = NEW.conversation_id;
     IF v_ticket_id IS NOT NULL THEN
         UPDATE support.ticket_sla
-        SET first_responded_at = NEW.created_at, updated_at = now()
+        SET first_responded_at = NEW.created_at,
+            first_response_breached_at = CASE
+                WHEN NEW.created_at > first_response_due_at
+                THEN COALESCE(first_response_breached_at, NEW.created_at)
+                ELSE first_response_breached_at
+            END,
+            updated_at = now()
         WHERE ticket_id = v_ticket_id AND first_responded_at IS NULL;
     END IF;
     RETURN NEW;
@@ -318,11 +324,24 @@ AS $$
 BEGIN
     IF NEW.status::text IN ('resolved', 'closed') THEN
         UPDATE support.ticket_sla
-        SET resolved_at = COALESCE(resolved_at, now()), updated_at = now()
+        SET resolved_at = COALESCE(resolved_at, now()),
+            resolution_breached_at = CASE
+                WHEN COALESCE(resolved_at, now()) > resolution_due_at
+                THEN COALESCE(resolution_breached_at, COALESCE(resolved_at, now()))
+                ELSE resolution_breached_at
+            END,
+            updated_at = now()
         WHERE ticket_id = NEW.id;
     ELSIF OLD.status::text IN ('resolved', 'closed') THEN
-        UPDATE support.ticket_sla
-        SET resolved_at = NULL, updated_at = now()
+        UPDATE support.ticket_sla s
+        SET resolved_at = NULL,
+            resolution_due_at = support.add_business_minutes(
+                now(),
+                (SELECT p.resolution_minutes FROM support.sla_policies p WHERE p.id = s.policy_id),
+                s.calendar_id
+            ),
+            resolution_breached_at = NULL,
+            updated_at = now()
         WHERE ticket_id = NEW.id;
     END IF;
     RETURN NEW;
