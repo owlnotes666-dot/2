@@ -394,6 +394,36 @@ class TicketRepository:
 
         return response.data
 
+    def get_ticket_sla(self, ticket_id: UUID):
+        response = (
+            self.client.schema("support")
+            .table("ticket_sla")
+            .select(
+                "ticket_id,calendar_id,policy_id,first_response_due_at,"
+                "resolution_due_at,first_responded_at,resolved_at,created_at,"
+                "calendar:business_calendars!ticket_sla_calendar_id_fkey("
+                "code,timezone,opens_at,closes_at,workdays),"
+                "policy:sla_policies!ticket_sla_policy_id_fkey("
+                "first_response_minutes,resolution_minutes,warning_percent)"
+            )
+            .eq("ticket_id", str(ticket_id))
+            .limit(1)
+            .execute()
+        )
+        return response.data[0] if response.data else None
+
+    def list_calendar_holidays(self, calendar_id: UUID, start_date: str, end_date: str):
+        response = (
+            self.client.schema("support")
+            .table("business_calendar_holidays")
+            .select("holiday_date,is_working_day")
+            .eq("calendar_id", str(calendar_id))
+            .gte("holiday_date", start_date)
+            .lte("holiday_date", end_date)
+            .execute()
+        )
+        return response.data or []
+
     def list_ticket_activity(self, ticket_id: UUID):
         response = (
             self.client.schema("support")
