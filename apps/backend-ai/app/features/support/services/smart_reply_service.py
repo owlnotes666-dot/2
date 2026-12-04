@@ -30,16 +30,25 @@ def _detect_language(text: str) -> str:
     return "Other"
 
 
+def _customer_visible_messages(messages: list[dict]) -> list[dict]:
+    return [message for message in messages if not message.get("is_internal")]
+
+
 def _customer_visible_context(messages: list[dict]) -> str:
     lines = []
-    for message in messages[-_MAX_MESSAGES:]:
-        if message.get("is_internal"):
-            continue
+    for message in _customer_visible_messages(messages)[-_MAX_MESSAGES:]:
         sender = message.get("sender_type", "unknown")
         content = str(message.get("content") or "").strip()
         if content:
             lines.append(f"{sender}: {content}")
     return "\n".join(lines)
+
+
+def _latest_customer_message(messages: list[dict]) -> str:
+    for message in reversed(_customer_visible_messages(messages)):
+        if message.get("sender_type") == "customer":
+            return str(message.get("content") or "").strip()
+    return ""
 
 
 async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> SmartReplyGenerationResponse:
@@ -49,7 +58,8 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
     if not conversation:
         raise HTTPException(status_code=422, detail="Ticket has no customer-visible conversation messages.")
 
-    language = _detect_language(f"{ticket.get('subject', '')}\n{conversation}")
+    latest_customer_message = _latest_customer_message(messages)
+    language = _detect_language(latest_customer_message or conversation)
     try:
         query_text = f"{ticket.get('subject', '')}\n{conversation}"
         embedding_provider = copilot_service.JinaEmbeddingProvider()
@@ -82,14 +92,14 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
             "Use company/product/policy claims only when directly supported by the supplied published "
             "knowledge excerpts. If context is insufficient, be transparent and ask a focused follow-up; "
             "never invent policies, prices, timelines, troubleshooting steps, or completed actions. "
-            "Reply in the same language as the customer's latest visible message. Preserve names and "
+            "Reply in the same language as the customer's latest message, even if a later agent reply uses another language. Preserve names and "
             "technical terms. Return only valid JSON with this exact shape: "
             '{"variants":[{"tone":"professional","content":"..."},'
             '{"tone":"friendly","content":"..."},{"tone":"concise","content":"..."}]}. '
             "Each variant must be a distinct customer-facing draft. Do not send any reply."
         )
         prompt = (
-            f"Detected language: {language}. Match the language of the latest customer message.\n"
+            f"Detected language from the latest customer message: {language}. Match this language.\n"
             f"Ticket subject: {ticket.get('subject', '')}\n\n"
             f"Customer-visible conversation (oldest first):\n{conversation}\n\n"
             f"Published internal knowledge excerpts (highest priority):\n"
