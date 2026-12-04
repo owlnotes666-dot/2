@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, Ticket, TicketFilters, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
@@ -13,7 +13,7 @@ type SavedView = { id: string; name: string; filters: Omit<TicketFilters, "page"
 type Filters = { view: "mine" | "team"; status: TicketStatus | ""; priority: TicketPriority | ""; team_id: string; category_id: string; assigned_agent_id: string; unassigned: boolean; search: string; sort_by: "created_at" | "updated_at" | "ticket_number"; sort_order: "asc" | "desc" };
 const emptyFilters: Filters = { view: "team", status: "", priority: "", team_id: "", category_id: "", assigned_agent_id: "", unassigned: false, search: "", sort_by: "updated_at", sort_order: "desc" };
 
-function Badge({ children, tone = "gray" }: { children: React.ReactNode; tone?: string }) {
+function Badge({ children, tone = "gray" }: { children: ReactNode; tone?: string }) {
   const tones: Record<string, string> = { gray: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300", blue: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300", green: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300", amber: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300", red: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" };
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${tones[tone] ?? tones.gray}`}>{children}</span>;
 }
@@ -50,7 +50,7 @@ export default function InboxPage() {
   const data = ticketsQuery.data;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.page_size ?? 15)));
   const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => { const next = { ...old, [key]: value }; if (key === "assigned_agent_id" && value) next.view = "team"; if (key === "unassigned" && value) { next.view = "team"; next.assigned_agent_id = ""; } if (key === "view" && value === "mine") { next.assigned_agent_id = ""; next.unassigned = false; } return next; }); setPage(1); setSelected([]); };
-  const applySearch = (event: React.FormEvent) => { event.preventDefault(); updateFilter("search", searchInput.trim()); };
+  const applySearch = (event: FormEvent) => { event.preventDefault(); updateFilter("search", searchInput.trim()); };
   const clearFilters = () => { setFilters(emptyFilters); setSearchInput(""); setPage(1); setSelected([]); };
   const applyQuick = (name: "mine" | "unassigned" | "open") => {
     if (name === "mine") setFilters({ ...emptyFilters, view: "mine" });
