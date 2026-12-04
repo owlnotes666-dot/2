@@ -80,6 +80,7 @@ BEGIN
         WHERE t.status::text NOT IN ('resolved','closed')
            OR s.first_response_breached_at IS NOT NULL
            OR s.resolution_breached_at IS NOT NULL
+           OR (s.first_responded_at IS NULL AND s.first_response_due_at < now())
         LOOP
         IF v_alert.alert_type IS NULL THEN CONTINUE; END IF;
 
