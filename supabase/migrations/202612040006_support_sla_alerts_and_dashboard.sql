@@ -218,3 +218,24 @@ REVOKE ALL ON FUNCTION support.process_sla_alerts() FROM PUBLIC, anon, authentic
 REVOKE ALL ON FUNCTION support.get_sla_dashboard_metrics() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION support.process_sla_alerts() TO service_role, postgres;
 GRANT EXECUTE ON FUNCTION support.get_sla_dashboard_metrics() TO authenticated, postgres;
+
+
+-- Run the alert processor every minute. The job executes as the migration owner
+-- (postgres), while the processor itself is not executable by end users.
+CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+DO $$
+DECLARE v_job_id bigint;
+BEGIN
+    SELECT jobid INTO v_job_id FROM cron.job
+    WHERE jobname = 'support-sla-alerts-every-minute'
+    LIMIT 1;
+    IF v_job_id IS NOT NULL THEN
+        PERFORM cron.unschedule(v_job_id);
+    END IF;
+    PERFORM cron.schedule(
+        'support-sla-alerts-every-minute',
+        '* * * * *',
+        'SELECT support.process_sla_alerts();'
+    );
+END;
+$$;
