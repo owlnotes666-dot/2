@@ -18,7 +18,34 @@ export interface KnowledgeAnswer {
   model: string | null;
 }
 
+
+export interface SmartReplyVariant {
+  id: string | null;
+  tone: "professional" | "friendly" | "concise";
+  content: string;
+}
+
+export interface SmartReplySource {
+  article_id: string;
+  title: string;
+  excerpt: string;
+  similarity: number;
+}
+
+export interface SmartReplyGeneration {
+  variants: SmartReplyVariant[];
+  sources: SmartReplySource[];
+  language: "Persian" | "English" | "Other";
+  has_sufficient_context: boolean;
+  model: string;
+}
+
 export const copilotService = {
+  generateSmartReplies(ticketId: string) {
+    return apiRequest<SmartReplyGeneration>(`/support/tickets/${ticketId}/smart-replies`, {
+      method: "POST",
+    });
+  },
   askKnowledgeQuestion(question: string) {
     return apiRequest<KnowledgeAnswer>("/support/knowledge/ask", {
       method: "POST",
