@@ -40,6 +40,8 @@ class TicketRepository:
         priority: str | None = None,
         team_id: UUID | None = None,
         assigned_agent_id: UUID | None = None,
+        category_id: UUID | None = None,
+        unassigned: bool = False,
         search: str | None = None,
         page: int = 1,
         page_size: int = 20,
@@ -96,6 +98,12 @@ class TicketRepository:
                 "assigned_agent_id",
                 str(assigned_agent_id),
             )
+
+        if category_id:
+            query = query.eq("category_id", str(category_id))
+
+        if unassigned:
+            query = query.is_("assigned_agent_id", "null")
 
         if search:
             if search.isdigit():
