@@ -41,27 +41,34 @@ DECLARE
     v_actor_label text;
     v_related_number bigint;
     v_previous text;
+    v_actor_id uuid;
+    v_changed_at timestamptz;
 BEGIN
     v_previous := CASE WHEN TG_OP = 'UPDATE' THEN OLD.decision ELSE NULL END;
+    -- auth.uid() is the authenticated actor; fall back to created_by for trusted
+    -- server-side operations where no request JWT is present.
+    v_actor_id := COALESCE(auth.uid(), NEW.created_by);
+    v_changed_at := now();
+
     INSERT INTO support.ticket_duplicate_review_history
         (review_id, ticket_id, similar_ticket_id, previous_decision, decision, changed_by, changed_at)
     VALUES
-        (NEW.id, NEW.ticket_id, NEW.similar_ticket_id, v_previous, NEW.decision, NEW.created_by, NEW.created_at);
+        (NEW.id, NEW.ticket_id, NEW.similar_ticket_id, v_previous, NEW.decision, v_actor_id, v_changed_at);
 
-    v_actor_label := support.activity_actor_label(NEW.created_by);
+    v_actor_label := support.activity_actor_label(v_actor_id);
     SELECT t.ticket_number INTO v_related_number
     FROM support.tickets t WHERE t.id = NEW.similar_ticket_id;
 
     INSERT INTO support.ticket_activity_events
         (ticket_id, event_type, actor_user_id, actor_label, old_value, new_value, metadata, created_at)
     VALUES
-        (NEW.ticket_id, 'ticket.duplicate_reviewed', NEW.created_by, v_actor_label,
+        (NEW.ticket_id, 'ticket.duplicate_reviewed', v_actor_id, v_actor_label,
          CASE WHEN v_previous IS NULL THEN NULL ELSE jsonb_build_object('decision', v_previous) END,
          jsonb_build_object('decision', NEW.decision),
          jsonb_build_object('related_ticket_id', NEW.similar_ticket_id,
                             'related_ticket_number', v_related_number,
                             'relationship', 'duplicate_of'),
-         NEW.created_at);
+         v_changed_at);
 
     SELECT t.ticket_number INTO v_related_number
     FROM support.tickets t WHERE t.id = NEW.ticket_id;
@@ -69,13 +76,13 @@ BEGIN
     INSERT INTO support.ticket_activity_events
         (ticket_id, event_type, actor_user_id, actor_label, old_value, new_value, metadata, created_at)
     VALUES
-        (NEW.similar_ticket_id, 'ticket.duplicate_reviewed', NEW.created_by, v_actor_label,
+        (NEW.similar_ticket_id, 'ticket.duplicate_reviewed', v_actor_id, v_actor_label,
          CASE WHEN v_previous IS NULL THEN NULL ELSE jsonb_build_object('decision', v_previous) END,
          jsonb_build_object('decision', NEW.decision),
          jsonb_build_object('related_ticket_id', NEW.ticket_id,
                             'related_ticket_number', v_related_number,
                             'relationship', 'has_duplicate'),
-         NEW.created_at);
+         v_changed_at);
 
     RETURN NEW;
 END;
