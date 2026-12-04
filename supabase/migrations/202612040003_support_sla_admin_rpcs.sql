@@ -29,6 +29,7 @@ BEGIN
        OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names z WHERE z.name = trim(p_timezone))
        OR p_opens_at IS NULL OR p_closes_at IS NULL OR p_opens_at >= p_closes_at
        OR p_workdays IS NULL OR cardinality(p_workdays) NOT BETWEEN 1 AND 7
+       OR array_position(p_workdays, NULL::smallint) IS NOT NULL
        OR EXISTS (
            SELECT 1 FROM unnest(p_workdays) d
            WHERE d < 1 OR d > 7
