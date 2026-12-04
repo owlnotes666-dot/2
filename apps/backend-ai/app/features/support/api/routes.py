@@ -663,3 +663,11 @@ def put_sla_policy(
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return upsert_sla_policy(current_user, payload)
+
+
+@router.get("/tickets/{ticket_id}/sla", response_model=TicketSLASummary | None)
+def get_support_ticket_sla(
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_ticket_sla_summary(current_user, ticket_id)
