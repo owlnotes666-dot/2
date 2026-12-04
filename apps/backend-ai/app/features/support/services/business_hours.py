@@ -80,6 +80,9 @@ def default_holidays(code: str, year: int) -> frozenset[date]:
             _last_weekday(year, 5, 0), _nth_weekday(year, 9, 0, 1),
             _nth_weekday(year, 10, 0, 2), _nth_weekday(year, 11, 3, 4),
         })
+        # Federal observance can fall on Dec 31 of the prior calendar year.
+        if date(year + 1, 1, 1).weekday() == 5:
+            observed.add(date(year, 12, 31))
         return frozenset(observed)
     raise ValueError("Unsupported business calendar code.")
 
