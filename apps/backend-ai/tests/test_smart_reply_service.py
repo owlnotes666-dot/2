@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 from app.features.support.schemas.smart_reply import (
     SmartReplyGenerationResponse,
     SmartReplyVariant,
