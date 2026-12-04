@@ -219,7 +219,18 @@ export const slaService = {
   },
 };
 
+export interface SLATeamPerformance {
+  team_id: string | null;
+  team_name: string | null;
+  active_tickets: number;
+  breached_tickets: number;
+  at_risk_tickets: number;
+  first_response_compliance_percent: number | null;
+  resolution_compliance_percent: number | null;
+}
+
 export interface SLADashboardMetrics {
+  team_performance: SLATeamPerformance[];
   total_active: number;
   breached_tickets: number;
   at_risk_tickets: number;
