@@ -26,7 +26,7 @@ export default function TicketDetailsPage() {
   const [knowledgeQuestion, setKnowledgeQuestion] = useState("");
   const [isCopilotModalOpen, setIsCopilotModalOpen] = useState(false);
   const [isSmartReplyModalOpen, setIsSmartReplyModalOpen] = useState(false);
-  const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);
+  const [isRoutingModalOpen, setIsRoutingModalOpen] = useState(false);\n  const [duplicateNotice, setDuplicateNotice] = useState("");
   const [copiedCopilotAnswer, setCopiedCopilotAnswer] = useState(false);
 
   const ticketQuery = useQuery({
@@ -80,7 +80,7 @@ export default function TicketDetailsPage() {
     },
   });
 
-  const routingMutation = useMutation({
+  const similarTicketsMutation = useMutation({\n    mutationFn: () => copilotService.findSimilarTickets(ticketId),\n    onError: (error) => setDuplicateNotice((error as Error).message),\n  });\n\n  const duplicateReviewMutation = useMutation({\n    mutationFn: ({ similarTicketId, decision }: { similarTicketId: string; decision: "confirmed_duplicate" | "not_duplicate" }) => copilotService.reviewDuplicate(ticketId, similarTicketId, decision),\n    onSuccess: (_, variables) => {\n      setDuplicateNotice(variables.decision === "confirmed_duplicate" ? "Ticket marked as a confirmed duplicate. No ticket was closed or merged." : "AI duplicate recommendation rejected.");\n    },\n    onError: (error) => setDuplicateNotice((error as Error).message),\n  });\n\n  const routingMutation = useMutation({
     mutationFn: () => copilotService.analyzeTicketRouting(ticketId),
   });
 
@@ -214,6 +214,53 @@ export default function TicketDetailsPage() {
         </section>
 
         <aside className="space-y-4">
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Similar & Duplicate Tickets</h2>
+                <p className="mt-1 text-xs leading-5 text-gray-500">Find semantically related cases. AI recommendations never change ticket status or merge records.</p>
+              </div>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
+            </div>
+            <button type="button" onClick={() => similarTicketsMutation.mutate()} disabled={similarTicketsMutation.isPending}
+              className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+              {similarTicketsMutation.isPending ? "Searching similar tickets..." : similarTicketsMutation.data ? "Refresh similar tickets" : "Find similar tickets"}
+            </button>
+            {duplicateNotice && <p role="status" className="mt-3 text-xs text-gray-600 dark:text-gray-300">{duplicateNotice}</p>}
+            {similarTicketsMutation.data && (
+              <div className="mt-4 space-y-3">
+                {similarTicketsMutation.data.items.length === 0 && <p className="text-sm text-gray-500">No similar tickets found yet.</p>}
+                {similarTicketsMutation.data.items.map((item) => (
+                  <article key={item.ticket_id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link href={`/inbox/${item.ticket_id}`} className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
+                        #{item.ticket_number} · {item.subject}
+                      </Link>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${item.confidence === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : item.confidence === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>
+                        {item.confidence} confidence
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">Status: {item.status} · Priority: {item.priority} · Team: {item.team_name || "Unassigned"}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                      <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Similarity <strong>{Math.round(item.similarity * 100)}%</strong></p>
+                      <p className="rounded-lg bg-gray-50 p-2 dark:bg-gray-800">Duplicate probability <strong>{Math.round(item.duplicate_probability * 100)}%</strong></p>
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{item.rationale}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "confirmed_duplicate" })}
+                        disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
+                        Mark as duplicate
+                      </button>
+                      <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "not_duplicate" })}
+                        disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300">
+                        Not a duplicate
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
           <section className={`${panelClass} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div>
