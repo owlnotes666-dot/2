@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 class TicketRiskAssessment(BaseModel):
     level: Literal["low", "medium", "high"]
+    breach_probability: float = Field(ge=0, le=1)
     escalation_likelihood: float = Field(ge=0, le=1)
     delay_risk: float = Field(ge=0, le=1)
     reasons: list[str] = Field(default_factory=list, max_length=5)
