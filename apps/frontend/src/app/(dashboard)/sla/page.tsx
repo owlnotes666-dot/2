@@ -58,6 +58,14 @@ export default function SLASettingsPage() {
           ].map(([label,value])=><div key={label} className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/60"><p className="text-xs text-gray-500">{label}</p><p className="mt-2 text-lg font-semibold text-gray-900 dark:text-white">{value}</p></div>)}
         </div>
       </section>}
+      {dashboardQuery.data?.team_performance?.length ? <section className={panelClass}>
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">Team SLA performance</h2>
+        <p className="mt-1 text-xs text-gray-500">Active workload, risk and completed-ticket compliance by team.</p>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[640px] text-left text-xs">
+          <thead className="text-gray-500"><tr><th className="pb-2 pr-3 font-medium">Team</th><th className="pb-2 pr-3 font-medium">Active</th><th className="pb-2 pr-3 font-medium">At risk</th><th className="pb-2 pr-3 font-medium">Breached</th><th className="pb-2 pr-3 font-medium">First response</th><th className="pb-2 font-medium">Resolution</th></tr></thead>
+          <tbody>{dashboardQuery.data.team_performance.map((team,index)=><tr key={team.team_id ?? `unassigned-${index}`} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-3 font-medium">{team.team_name ?? "Unassigned"}</td><td className="py-3 pr-3">{team.active_tickets}</td><td className="py-3 pr-3">{team.at_risk_tickets}</td><td className="py-3 pr-3">{team.breached_tickets}</td><td className="py-3 pr-3">{team.first_response_compliance_percent === null ? "—" : `${team.first_response_compliance_percent}%`}</td><td className="py-3">{team.resolution_compliance_percent === null ? "—" : `${team.resolution_compliance_percent}%`}</td></tr>)}</tbody>
+        </table></div>
+      </section> : null}
       {dashboardQuery.isError && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">SLA performance metrics are currently unavailable.</p>}
       {config && <>
         <section className={panelClass}>
