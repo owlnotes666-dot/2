@@ -144,7 +144,13 @@ async def analyze_similar_tickets(
         fingerprint = hashlib.sha256(context.encode("utf-8")).hexdigest()
         similar_repo.upsert_embedding(ticket_id, passage_vector, fingerprint)
         rows = similar_repo.search(ticket_id, query_vector, match_count=5, threshold=0.55)
-        classifications = await _classify_candidates(context, rows, ticket_repo) if rows else {}
+        classifications = {}
+        if rows:
+            try:
+                classifications = await _classify_candidates(context, rows, ticket_repo)
+            except Exception:
+                # Similarity retrieval remains useful when the LLM classifier is unavailable.
+                logger.exception("AI duplicate classification failed; returning semantic candidates without duplicate claims.")
         items = []
         for row in rows:
             similarity = max(0.0, min(1.0, float(row.get('similarity') or 0)))
