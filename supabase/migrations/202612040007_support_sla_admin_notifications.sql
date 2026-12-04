@@ -141,6 +141,43 @@ BEGIN
 END;
 $$;
 
+
+-- Backfill notifications for active admins for alerts already materialized before
+-- this migration. The NOT EXISTS guard makes this safe to re-run.
+INSERT INTO support.notifications(
+    recipient_user_id, ticket_id, notification_type, title, body, metadata
+)
+SELECT
+    admin_profile.id,
+    alert.ticket_id,
+    'sla_' || alert.alert_type,
+    CASE alert.alert_type
+        WHEN 'first_response_breached' THEN 'First response SLA breached'
+        WHEN 'resolution_breached' THEN 'Resolution SLA breached'
+        WHEN 'first_response_at_risk' THEN 'First response SLA at risk'
+        ELSE 'Resolution SLA at risk'
+    END,
+    CASE alert.alert_type
+        WHEN 'first_response_breached' THEN 'The first response deadline has passed for ticket #' || ticket.ticket_number || '.'
+        WHEN 'resolution_breached' THEN 'The resolution deadline has passed for ticket #' || ticket.ticket_number || '.'
+        WHEN 'first_response_at_risk' THEN 'The first response deadline is approaching for ticket #' || ticket.ticket_number || '.'
+        ELSE 'The resolution deadline is approaching for ticket #' || ticket.ticket_number || '.'
+    END,
+    jsonb_build_object('ticket_number', ticket.ticket_number, 'alert_type', alert.alert_type)
+FROM support.sla_alerts alert
+JOIN support.tickets ticket ON ticket.id = alert.ticket_id
+CROSS JOIN support.profiles admin_profile
+WHERE admin_profile.is_active = true
+  AND admin_profile.role = 'admin'::support.support_role
+  AND NOT EXISTS (
+      SELECT 1
+      FROM support.notifications existing
+      WHERE existing.recipient_user_id = admin_profile.id
+        AND existing.ticket_id = alert.ticket_id
+        AND existing.notification_type = 'sla_' || alert.alert_type
+        AND existing.metadata->>'alert_type' = alert.alert_type
+  );
+
 ALTER FUNCTION support.process_sla_alerts() OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.process_sla_alerts() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION support.process_sla_alerts() TO service_role, postgres;
