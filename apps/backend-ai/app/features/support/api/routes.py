@@ -522,6 +522,7 @@ async def post_similar_ticket_analysis(
     "/tickets/{ticket_id}/duplicate-review",
     response_model=DuplicateReviewResponse,
 )
+@limiter.limit("10/minute")
 def post_duplicate_ticket_review(
     ticket_id: UUID,
     payload: DuplicateReviewRequest,
