@@ -3,7 +3,7 @@
 
 CREATE TABLE support.business_calendars (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    code text NOT NULL UNIQUE CHECK (code IN ('europe', 'usa')),
+    code text NOT NULL UNIQUE CHECK (length(trim(code)) BETWEEN 1 AND 80),
     name text NOT NULL,
     timezone text NOT NULL,
     workdays smallint[] NOT NULL DEFAULT ARRAY[1,2,3,4,5]::smallint[],
