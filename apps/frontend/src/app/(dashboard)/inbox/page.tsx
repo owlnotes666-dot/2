@@ -67,10 +67,10 @@ export default function InboxPage() {
   const categoriesQuery = useQuery({ queryKey: ["support-categories"], queryFn: inboxService.getCategories });
   const agents = useMemo(() => (teamsQuery.data?.items ?? []).flatMap((team) => team.members.map((member) => ({ ...member, teamName: team.name }))).filter((member, index, all) => all.findIndex((candidate) => candidate.id === member.id) === index), [teamsQuery.data]);
   const requestFilters = useMemo(() => ({ ...filters, page, page_size: 15 }), [filters, page]);
-  const ticketsQuery = useQuery({ queryKey: ["support-tickets", requestFilters], queryFn: () => inboxService.listTickets(requestFilters), placeholderData: (previous) => previous });
+  const ticketsQuery = useQuery({ queryKey: ["support-tickets", requestFilters], queryFn: () => inboxService.listTickets(requestFilters), enabled: filtersRestored, placeholderData: (previous) => previous });
   const data = ticketsQuery.data;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.page_size ?? 15)));
-  const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => { const next = { ...old, [key]: value }; if (key === "assigned_agent_id" && value) next.view = "team"; if (key === "unassigned" && value) { next.view = "team"; next.assigned_agent_id = ""; } if (key === "view" && value === "mine") { next.assigned_agent_id = ""; next.unassigned = false; } return next; }); setPage(1); setSelected([]); };
+  const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => { const next = { ...old, [key]: value }; if (key === "assigned_agent_id" && value) { next.view = "team"; next.unassigned = false; } if (key === "unassigned" && value) { next.view = "team"; next.assigned_agent_id = ""; } if (key === "view" && value === "mine") { next.assigned_agent_id = ""; next.unassigned = false; } return next; }); setPage(1); setSelected([]); };
   const applySearch = (event: FormEvent) => { event.preventDefault(); updateFilter("search", searchInput.trim()); };
   const clearFilters = () => { setFilters(emptyFilters); setSearchInput(""); setPage(1); setSelected([]); };
   const applyQuick = (name: "mine" | "unassigned" | "open") => {
@@ -101,16 +101,28 @@ export default function InboxPage() {
       if (bulkStatus) fields.status = bulkStatus;
       if (bulkPriority) fields.priority = bulkPriority;
       if (bulkAgent) fields.assigned_agent_id = bulkAgent === "__unassign" ? null : bulkAgent;
-      if (bulkTeam) {
-        await Promise.all(selected.map((id) => inboxService.transferTicket(id, bulkTeam, "Bulk team transfer from agent inbox")));
+      const results = await Promise.allSettled(selected.map(async (id) => {
+        if (bulkTeam) {
+          await inboxService.transferTicket(id, bulkTeam, "Bulk team transfer from agent inbox");
+        }
+        if (Object.keys(fields).length) {
+          await inboxService.updateTicket(id, fields);
+        }
+      }));
+      const failedIds = selected.filter((_, index) => results[index].status === "rejected");
+      if (failedIds.length) {
+        setSelected(failedIds);
+        setBulkError(`${selected.length - failedIds.length} ticket(s) updated; ${failedIds.length} failed. Failed tickets remain selected so you can review or retry them.`);
+      } else {
+        setSelected([]);
+        setBulkStatus(""); setBulkPriority(""); setBulkAgent(""); setBulkTeam("");
+        setBulkError("");
       }
-      if (Object.keys(fields).length) {
-        await Promise.all(selected.map((id) => inboxService.updateTicket(id, fields)));
-      }
-      setBulkTeam("");
-      setSelected([]); setBulkStatus(""); setBulkPriority(""); setBulkAgent("");
       await queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
-    } catch (error) { setBulkError((error as Error).message || "Bulk update failed. Some selected tickets may already have been updated."); await queryClient.invalidateQueries({ queryKey: ["support-tickets"] }); }
+    } catch (error) {
+      setBulkError((error as Error).message || "Bulk update failed.");
+      await queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
+    }
     finally { setBulkBusy(false); }
   };
   const moveTicketFocus = useCallback((direction: 1 | -1) => {
@@ -150,7 +162,7 @@ export default function InboxPage() {
             <button onClick={() => updateFilter("view", "mine")} className={`rounded-lg px-3 py-2 text-sm font-medium ${filters.view === "mine" ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Assigned to me</button>
             <button onClick={() => updateFilter("view", "team")} className={`rounded-lg px-3 py-2 text-sm font-medium ${filters.view === "team" ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Team inbox</button>
           </div>
-          <form onSubmit={applySearch} className="flex w-full gap-2 sm:w-auto"><input id="inbox-search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search subject or ticket #" className={`${inputClass} min-w-0 flex-1 sm:w-64`} /><button type="submit" className="rounded-xl bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">Search</button></form>
+          <form onSubmit={applySearch} className="flex w-full gap-2 sm:w-auto"><input id="inbox-search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search subject, customer, email, message…" className={`${inputClass} min-w-0 flex-1 sm:w-64`} /><button type="submit" className="rounded-xl bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">Search</button></form>
         </div>
         <div className="flex flex-wrap gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800 sm:px-5">
           <select aria-label="Filter by status" value={filters.status} onChange={(e) => updateFilter("status", e.target.value as TicketStatus | "")} className={inputClass}><option value="">All statuses</option>{Object.entries(statusLabels).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
