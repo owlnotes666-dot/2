@@ -10,6 +10,7 @@ const eventTitles: Record<string, string> = {
   "ticket.category_changed": "Category changed",
   "ticket.team_changed": "Team changed",
   "ticket.assignee_changed": "Assignee changed",
+  "ticket.duplicate_reviewed": "Duplicate relationship reviewed",
   "message.created": "Reply sent",
   "message.internal_note": "Internal note added",
 };
@@ -24,6 +25,11 @@ function eventDescription(event: TicketActivityEvent) {
   if (event.event_type === "ticket.created") return typeof event.metadata.subject === "string" ? event.metadata.subject : "A new support ticket was created.";
   if (event.event_type === "message.created") return "A public conversation reply was added.";
   if (event.event_type === "message.internal_note") return "A private note was added for the support team.";
+  if (event.event_type === "ticket.duplicate_reviewed") {
+    const decision = event.new_value?.decision === "confirmed_duplicate" ? "marked as a duplicate of" : "reviewed as not a duplicate of";
+    const number = event.metadata.related_ticket_number;
+    return `Ticket ${decision} ${typeof number === "number" ? `#${number}` : "a related ticket"}.`;
+  }
   if (event.old_value || event.new_value) return `${readableValue(event.old_value)} → ${readableValue(event.new_value)}`;
   return "Ticket activity recorded.";
 }
