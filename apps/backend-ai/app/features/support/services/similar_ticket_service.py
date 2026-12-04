@@ -19,6 +19,7 @@ from app.features.support.schemas.similar_tickets import (
     DuplicateReviewResponse,
     SimilarTicketAnalysisResponse,
     SimilarTicketItem,
+    SimilarTicketIndexResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -135,10 +136,12 @@ async def analyze_similar_tickets(
         raise HTTPException(status_code=422, detail="Ticket has insufficient public conversation content.")
 
     try:
-        vector = _vector_literal(await JinaEmbeddingProvider().embed_query(context))
+        embedding_provider = JinaEmbeddingProvider()
+        passage_vector = _vector_literal((await embedding_provider.embed_documents([context]))[0])
+        query_vector = _vector_literal(await embedding_provider.embed_query(context))
         fingerprint = hashlib.sha256(context.encode("utf-8")).hexdigest()
-        similar_repo.upsert_embedding(ticket_id, vector, fingerprint)
-        rows = similar_repo.search(ticket_id, vector, match_count=5, threshold=0.55)
+        similar_repo.upsert_embedding(ticket_id, passage_vector, fingerprint)
+        rows = similar_repo.search(ticket_id, query_vector, match_count=5, threshold=0.55)
         classifications = await _classify_candidates(context, rows, ticket_repo) if rows else {}
         items = []
         for row in rows:
@@ -185,6 +188,70 @@ async def analyze_similar_tickets(
     except Exception:
         logger.exception("Similar-ticket analysis failed.")
         raise HTTPException(status_code=503, detail="Unable to analyze similar tickets at this time.") from None
+
+
+async def index_similar_tickets(
+    current_user: SupportUser,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+) -> SimilarTicketIndexResponse:
+    """Index one RLS-scoped page of tickets; repeat with the next page to backfill."""
+    if current_user.access_token is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if page < 1 or page_size < 1 or page_size > 50:
+        raise HTTPException(status_code=422, detail="Invalid indexing page parameters.")
+
+    client = get_supabase_user_client(current_user.access_token.get_secret_value())
+    ticket_repo = TicketRepository(client)
+    similar_repo = SimilarTicketRepository(client)
+    try:
+        result = ticket_repo.list_tickets(page=page, page_size=page_size)
+        rows = result.data or []
+        contexts: list[tuple[dict, str]] = []
+        skipped = 0
+        for ticket in rows:
+            conversation = ticket_repo.get_conversation(UUID(ticket["id"]))
+            if not conversation:
+                skipped += 1
+                continue
+            messages = ticket_repo.list_messages(UUID(conversation["id"]))
+            context = _format_ticket_context(ticket, messages)
+            if len(context.strip()) < 12:
+                skipped += 1
+                continue
+            contexts.append((ticket, context))
+
+        indexed = 0
+        if contexts:
+            provider = JinaEmbeddingProvider()
+            vectors = await provider.embed_documents([context for _, context in contexts])
+            if len(vectors) != len(contexts):
+                raise ValueError("Embedding provider returned an unexpected batch size.")
+            for (ticket, context), values in zip(contexts, vectors):
+                vector = _vector_literal(values)
+                fingerprint = hashlib.sha256(context.encode("utf-8")).hexdigest()
+                similar_repo.upsert_embedding(UUID(ticket["id"]), vector, fingerprint)
+                indexed += 1
+
+        return SimilarTicketIndexResponse(
+            indexed=indexed,
+            skipped=skipped,
+            total=result.count or len(rows),
+            page=page,
+            page_size=page_size,
+        )
+    except HTTPException:
+        raise
+    except ProviderConfigurationError:
+        logger.exception("Embedding provider is not configured for ticket indexing.")
+        raise HTTPException(status_code=503, detail="Embedding provider is not configured.") from None
+    except ProviderError:
+        logger.exception("Embedding provider failed during ticket indexing.")
+        raise HTTPException(status_code=503, detail="Ticket indexing is temporarily unavailable.") from None
+    except Exception:
+        logger.exception("Failed to index similar tickets.")
+        raise HTTPException(status_code=503, detail="Unable to index tickets at this time.") from None
 
 
 def review_duplicate_ticket(
