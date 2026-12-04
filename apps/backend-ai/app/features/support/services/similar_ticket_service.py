@@ -280,3 +280,24 @@ def review_duplicate_ticket(
     except Exception:
         logger.exception("Duplicate-ticket review failed.")
         raise HTTPException(status_code=404, detail="Tickets are unavailable or not accessible for review.") from None
+
+
+def get_duplicate_relationships(
+    current_user: SupportUser,
+    ticket_ids: list[UUID],
+):
+    if current_user.access_token is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if not ticket_ids or len(ticket_ids) > 100:
+        raise HTTPException(status_code=422, detail="Provide between 1 and 100 ticket ids.")
+    client = get_supabase_user_client(current_user.access_token.get_secret_value())
+    repository = SimilarTicketRepository(client)
+    try:
+        rows = repository.list_relationships(ticket_ids)
+        return {"items": rows}
+    except Exception:
+        logger.exception("Failed to retrieve duplicate ticket relationships.")
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to retrieve duplicate ticket relationships.",
+        ) from None
