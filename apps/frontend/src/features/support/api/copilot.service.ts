@@ -98,6 +98,8 @@ export interface SimilarTicketItem {
   duplicate_probability: number;
   confidence: "low" | "medium" | "high";
   rationale: string;
+  problem_summary: string;
+  solution_summary: string;
   created_at: string;
 }
 
