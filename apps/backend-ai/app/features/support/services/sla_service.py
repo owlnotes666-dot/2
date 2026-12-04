@@ -238,3 +238,15 @@ def upsert_business_calendar_holiday(user: SupportUser, payload: BusinessCalenda
     except Exception:
         logger.exception("Unable to save business calendar holiday.")
         raise HTTPException(status_code=503, detail="Unable to save business calendar holiday.") from None
+
+
+def get_sla_dashboard_metrics(user: SupportUser):
+    """Return admin-only SLA dashboard aggregates from the secured database RPC."""
+    try:
+        data = _rpc(_client(user), "get_sla_dashboard_metrics", {})
+        if not isinstance(data, dict):
+            raise RuntimeError("SLA dashboard RPC returned an invalid payload.")
+        return data
+    except Exception:
+        logger.exception("Unable to retrieve SLA dashboard metrics.")
+        raise HTTPException(status_code=503, detail="Unable to retrieve SLA dashboard metrics.") from None
