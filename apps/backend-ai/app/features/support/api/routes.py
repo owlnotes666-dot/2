@@ -524,6 +524,7 @@ async def post_similar_ticket_analysis(
 )
 @limiter.limit("10/minute")
 def post_duplicate_ticket_review(
+    request: Request,
     ticket_id: UUID,
     payload: DuplicateReviewRequest,
     current_user: SupportUser = Depends(get_current_support_user),
