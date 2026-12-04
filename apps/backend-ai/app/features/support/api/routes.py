@@ -317,6 +317,8 @@ def get_support_tickets(
     priority: str | None = None,
     team_id: UUID | None = None,
     assigned_agent_id: UUID | None = None,
+    category_id: UUID | None = None,
+    unassigned: bool = False,
     search: Annotated[
         str | None,
         Query(min_length=1, max_length=100),
@@ -333,6 +335,8 @@ def get_support_tickets(
         priority=priority,
         team_id=team_id,
         assigned_agent_id=assigned_agent_id,
+        category_id=category_id,
+        unassigned=unassigned,
         search=search,
         page=page,
         page_size=page_size,

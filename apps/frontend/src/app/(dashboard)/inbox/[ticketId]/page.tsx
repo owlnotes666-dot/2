@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
@@ -89,7 +89,93 @@ export default function TicketDetailsPage() {
     if (message.trim()) sendMutation.mutate();
   };
 
-  if (ticketQuery.isPending) return <div className="mx-auto max-w-5xl animate-pulse space-y-4"><div className="h-8 w-56 rounded bg-gray-200 dark:bg-gray-800" /><div className="h-96 rounded-2xl bg-gray-100 dark:bg-gray-900" /></div>;
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey || target?.matches("input, textarea, select, [contenteditable=true]")) return;
+      if (event.key.toLowerCase() === "r") { event.preventDefault(); document.getElementById("ticket-reply-composer")?.focus(); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  if (ticketQuery.isPending) return (
+    <main
+      className="mx-auto w-full max-w-[1400px] space-y-6"
+      aria-label="Loading ticket"
+      aria-busy="true"
+      role="status"
+    >
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 animate-pulse rounded-xl bg-gray-200 dark:bg-gray-800" />
+        <div className="space-y-2">
+          <div className="h-3 w-24 animate-pulse rounded bg-gray-200 dark:bg-gray-800" />
+          <div className="h-5 w-56 animate-pulse rounded bg-gray-200 dark:bg-gray-800" />
+        </div>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <section className={`${panelClass} flex min-h-[650px] flex-col overflow-hidden`}>
+          <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
+                <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
+                  <path d="M4 5.75A1.75 1.75 0 0 1 5.75 4h12.5A1.75 1.75 0 0 1 20 5.75v9.5A1.75 1.75 0 0 1 18.25 17H9l-5 3v-14.25Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M8 9h8M8 12.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-gray-900 dark:text-white">Loading conversation</p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Getting ticket details and messages ready</p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+              Loading
+            </span>
+          </header>
+
+          <div className="flex-1 space-y-7 p-5 sm:p-7">
+            <div className="flex justify-start">
+              <div className="w-[min(78%,420px)] space-y-3 rounded-2xl rounded-tl-md bg-gray-50 p-4 dark:bg-gray-800/70">
+                <div className="h-3 w-28 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 w-full animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 w-4/5 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <div className="w-[min(72%,360px)] space-y-3 rounded-2xl rounded-tr-md bg-brand-50 p-4 dark:bg-brand-500/10">
+                <div className="h-3 w-24 animate-pulse rounded bg-brand-100 dark:bg-brand-500/20" />
+                <div className="h-3 w-full animate-pulse rounded bg-brand-100 dark:bg-brand-500/20" />
+                <div className="h-3 w-3/5 animate-pulse rounded bg-brand-100 dark:bg-brand-500/20" />
+              </div>
+            </div>
+            <div className="flex justify-start">
+              <div className="w-[min(65%,320px)] space-y-3 rounded-2xl rounded-tl-md bg-gray-50 p-4 dark:bg-gray-800/70">
+                <div className="h-3 w-20 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-3 w-full animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-gray-100 p-5 dark:border-gray-800">
+            <div className="h-24 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />
+          </div>
+        </section>
+
+        <aside className="space-y-4">
+          {[0, 1, 2].map((item) => (
+            <section key={item} className={`${panelClass} space-y-4 p-5`}>
+              <div className="h-4 w-32 animate-pulse rounded bg-gray-200 dark:bg-gray-800" />
+              <div className="h-10 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />
+              <div className="h-10 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />
+            </section>
+          ))}
+        </aside>
+      </div>
+      <span className="sr-only">Please wait while the ticket is loaded.</span>
+    </main>
+  );
   if (ticketQuery.isError || !ticket) return <div className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-gray-900"><h1 className="font-semibold text-gray-900 dark:text-white">Ticket unavailable</h1><p className="mt-2 text-sm text-gray-500">{(ticketQuery.error as Error)?.message ?? "This ticket could not be found or you do not have access."}</p><Link href="/inbox" className="mt-5 inline-flex rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white">Back to Inbox</Link></div>;
 
   return (
@@ -111,7 +197,7 @@ export default function TicketDetailsPage() {
           </div>
           <form onSubmit={submitMessage} className="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5">
             <div className="mb-3 flex items-center justify-between"><div className="flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800"><button type="button" onClick={() => setInternal(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${!internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Reply</button><button type="button" onClick={() => setInternal(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${internal ? "bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-500"}`}>Internal note</button></div><span className="text-xs text-gray-400">{internal ? "Only agents can see this" : "Visible to customer"}</span></div>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Add a private note for your team..." : "Write a reply to the customer..."} className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200" />
+            <textarea id="ticket-reply-composer" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Add a private note for your team..." : "Write a reply to the customer..."} className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200" />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-xs text-gray-500">{notice}</p><button type="submit" disabled={!message.trim() || sendMutation.isPending} className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">{sendMutation.isPending ? "Sending..." : internal ? "Add internal note" : "Send reply"}</button></div>
           </form>
         </section>

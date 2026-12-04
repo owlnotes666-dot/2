@@ -77,7 +77,12 @@ export interface TicketFilters {
   status?: TicketStatus | "";
   priority?: TicketPriority | "";
   team_id?: string;
+  category_id?: string;
+  assigned_agent_id?: string;
+  unassigned?: boolean;
   search?: string;
+  sort_by?: "created_at" | "updated_at" | "ticket_number";
+  sort_order?: "asc" | "desc";
   page?: number;
   page_size?: number;
 }
@@ -87,13 +92,16 @@ export const inboxService = {
     const params = new URLSearchParams({
       page: String(filters.page ?? 1),
       page_size: String(filters.page_size ?? 20),
-      sort_by: "updated_at",
-      sort_order: "desc",
+      sort_by: filters.sort_by ?? "updated_at",
+      sort_order: filters.sort_order ?? "desc",
     });
     if (filters.view === "mine") params.set("my_tickets", "true");
     if (filters.status) params.set("status", filters.status);
     if (filters.priority) params.set("priority", filters.priority);
     if (filters.team_id) params.set("team_id", filters.team_id);
+    if (filters.category_id) params.set("category_id", filters.category_id);
+    if (filters.unassigned) params.set("unassigned", "true");
+    if (filters.assigned_agent_id) params.set("assigned_agent_id", filters.assigned_agent_id);
     if (filters.search?.trim()) params.set("search", filters.search.trim());
     return apiRequest<TicketList>(`/support/tickets?${params.toString()}`);
   },
