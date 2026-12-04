@@ -7,7 +7,8 @@ from fastapi import HTTPException, status
 
 from app.core.dependencies.support_auth import SupportUser
 from app.core.supabase import get_supabase_user_client
-from app.features.support.services.business_hours import BusinessCalendar, business_minutes_between\nfrom app.features.support.schemas.sla import (
+from app.features.support.services.business_hours import BusinessCalendar, business_minutes_between
+from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
     BusinessCalendarUpsertRequest,
     SLAPolicyResponse,
