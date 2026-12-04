@@ -79,6 +79,10 @@ export default function TicketDetailsPage() {
     },
   });
 
+  const routingMutation = useMutation({
+    mutationFn: () => copilotService.analyzeTicketRouting(ticketId),
+  });
+
   const smartReplyMutation = useMutation({
     mutationFn: () => copilotService.generateSmartReplies(ticketId),
     onSuccess: () => setIsSmartReplyModalOpen(true),
@@ -209,6 +213,61 @@ export default function TicketDetailsPage() {
         </section>
 
         <aside className="space-y-4">
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>
+                <p className="mt-1 text-xs leading-5 text-gray-500">Review the suggested team and ticket risk. Nothing changes until you confirm a transfer.</p>
+              </div>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => routingMutation.mutate()}
+              disabled={routingMutation.isPending}
+              className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {routingMutation.isPending ? "Analyzing ticket..." : routingMutation.data ? "Re-analyze ticket" : "Analyze routing & risk"}
+            </button>
+            {routingMutation.isError && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{(routingMutation.error as Error).message || "Could not analyze this ticket."}</p>}
+            {routingMutation.data && (
+              <div className="mt-4 space-y-4">
+                <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Suggested team</p>
+                  <p className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">{routingMutation.data.suggested_team_name ?? "No reliable team recommendation"}</p>
+                  <p className="mt-1 text-xs text-gray-500">Confidence: {Math.round(routingMutation.data.confidence * 100)}%</p>
+                  <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-300">{routingMutation.data.rationale}</p>
+                  {routingMutation.data.suggested_team_id && routingMutation.data.suggested_team_id !== ticket.team?.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDestinationTeamId(routingMutation.data.suggested_team_id ?? "");
+                        setTransferReason(`AI routing suggestion: ${routingMutation.data.rationale}`.slice(0, 500));
+                        document.getElementById("ticket-transfer-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      }}
+                      className="mt-3 w-full rounded-lg border border-brand-200 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                    >
+                      Review suggested transfer
+                    </button>
+                  )}
+                  {routingMutation.data.alternative_team_ids.length > 0 && <p className="mt-2 text-xs text-gray-500">Alternative teams: {routingMutation.data.alternative_team_ids.map((id) => teamsQuery.data?.items.find((team) => team.id === id)?.name ?? "Other team").join(", ")}</p>}
+                </div>
+                <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Ticket risk</p>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${routingMutation.data.risk.level === "high" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : routingMutation.data.risk.level === "medium" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"}`}>{routingMutation.data.risk.level} risk</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div><p className="text-[10px] text-gray-500">Escalation likelihood</p><p className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.escalation_likelihood * 100)}%</p></div>
+                    <div><p className="text-[10px] text-gray-500">Delay risk</p><p className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{Math.round(routingMutation.data.risk.delay_risk * 100)}%</p></div>
+                  </div>
+                  {routingMutation.data.risk.reasons.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-4 text-xs leading-5 text-gray-600 dark:text-gray-300">{routingMutation.data.risk.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
+                  <p className="mt-3 text-xs leading-5 text-gray-600 dark:text-gray-300">Recommended next action: {routingMutation.data.risk.recommended_action}</p>
+                </div>
+                <p className="text-[10px] leading-4 text-gray-400">AI assessment is advisory and is not an SLA guarantee. Verify context before acting. No team transfer or escalation is automatic.</p>
+              </div>
+            )}
+          </section>
           <section className={`${panelClass} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -356,7 +415,7 @@ export default function TicketDetailsPage() {
               </ol>
             )}
           </section>
-          <section className={`${panelClass} p-5`}>
+          <section id="ticket-transfer-panel" className={`${panelClass} p-5`}>
             <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Transfer ticket</h2>
             <p className="mt-1 text-xs text-gray-500">Move this ticket to another support team.</p>
             <label className="mt-4 block text-xs font-medium text-gray-500">Destination team</label>
