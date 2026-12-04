@@ -20,7 +20,23 @@ from app.features.notifications.service import (
     mark_notification_read,
 )
 
-from app.features.support.schemas.sla import (\n    BusinessCalendarResponse,\n    BusinessCalendarUpsertRequest,\n    SLAPolicyResponse,\n    SLAPolicyUpsertRequest,\n    TeamBusinessCalendarRequest,\n)\nfrom app.features.support.services.sla_service import (\n    list_sla_configuration,\n    set_team_business_calendar,\n    upsert_business_calendar,\n    upsert_sla_policy,\n)\n\nfrom app.features.support.schemas.auth import (
+from app.features.support.schemas.sla import (
+    BusinessCalendarResponse,
+    BusinessCalendarUpsertRequest,
+    SLAPolicyResponse,
+    SLAPolicyUpsertRequest,
+    TeamBusinessCalendarRequest,
+    TicketSLASummary,
+)
+from app.features.support.services.sla_service import (
+    get_ticket_sla_summary,
+    list_sla_configuration,
+    set_team_business_calendar,
+    upsert_business_calendar,
+    upsert_sla_policy,
+)
+
+from app.features.support.schemas.auth import (
     SupportProfileResponse,
 )
 
