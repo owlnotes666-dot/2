@@ -11,6 +11,7 @@ const dayOptions = [{value:1,label:"Mon"},{value:2,label:"Tue"},{value:3,label:"
 export default function SLASettingsPage() {
   const queryClient = useQueryClient();
   const configQuery = useQuery({ queryKey: ["support-sla-configuration"], queryFn: slaService.getConfiguration });
+  const dashboardQuery = useQuery({ queryKey: ["support-sla-dashboard"], queryFn: slaService.getDashboard, refetchInterval: 60_000 });
   const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
   const [calendar, setCalendar] = useState<SLABusinessCalendar | null>(null);
   const [policy, setPolicy] = useState<SLAPolicy | null>(null);
@@ -35,6 +36,29 @@ export default function SLASettingsPage() {
       {notice && <p role="status" className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm text-brand-800 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-200">{notice}</p>}
       {configQuery.isPending && <p className="text-sm text-gray-500">Loading SLA configuration…</p>}
       {configQuery.isError && <p role="alert" className="text-sm text-red-600">Unable to load SLA settings: {(configQuery.error as Error).message}</p>}
+      {dashboardQuery.data && <section className={panelClass}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="text-base font-semibold text-gray-900 dark:text-white">SLA performance overview</h2><p className="mt-1 text-xs text-gray-500">Live operational snapshot. Metrics refresh every minute.</p></div>
+          {dashboardQuery.isFetching && <span className="text-[10px] text-gray-400">Refreshing…</span>}
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Active tickets", dashboardQuery.data.total_active],
+            ["Breached tickets", dashboardQuery.data.breached_tickets],
+            ["At-risk tickets", dashboardQuery.data.at_risk_tickets],
+            ["Resolved tickets", dashboardQuery.data.resolved_tickets],
+          ].map(([label,value])=><div key={label} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700"><p className="text-xs text-gray-500">{label}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{value}</p></div>)}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Avg. first response", dashboardQuery.data.average_first_response_minutes === null ? "—" : `${dashboardQuery.data.average_first_response_minutes} min`],
+            ["Avg. resolution", dashboardQuery.data.average_resolution_minutes === null ? "—" : `${dashboardQuery.data.average_resolution_minutes} min`],
+            ["First response compliance", dashboardQuery.data.first_response_compliance_percent === null ? "—" : `${dashboardQuery.data.first_response_compliance_percent}%`],
+            ["Resolution compliance", dashboardQuery.data.resolution_compliance_percent === null ? "—" : `${dashboardQuery.data.resolution_compliance_percent}%`],
+          ].map(([label,value])=><div key={label} className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/60"><p className="text-xs text-gray-500">{label}</p><p className="mt-2 text-lg font-semibold text-gray-900 dark:text-white">{value}</p></div>)}
+        </div>
+      </section>}
+      {dashboardQuery.isError && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">SLA performance metrics are currently unavailable.</p>}
       {config && <>
         <section className={panelClass}>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Business calendars</h2>
