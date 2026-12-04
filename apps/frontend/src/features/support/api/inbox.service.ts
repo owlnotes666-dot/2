@@ -180,6 +180,7 @@ export interface SLAConfiguration {
   calendars: SLABusinessCalendar[];
   policies: SLAPolicy[];
   team_calendars: { team_id: string; calendar_id: string; team?: { id: string; name: string } }[];
+  holidays: { id: string; calendar_id: string; holiday_date: string; name: string; is_working_day: boolean }[];
 }
 
 export const slaService = {
