@@ -344,6 +344,44 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION support.mark_sla_breaches()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE v_count integer := 0;
+BEGIN
+    WITH breached AS (
+        UPDATE support.ticket_sla s
+        SET first_response_breached_at=now(), updated_at=now()
+        FROM support.tickets t
+        WHERE t.id=s.ticket_id
+          AND s.first_responded_at IS NULL
+          AND s.first_response_due_at IS NOT NULL
+          AND s.first_response_due_at < now()
+          AND s.first_response_breached_at IS NULL
+          AND t.status::text NOT IN ('resolved','closed')
+        RETURNING s.ticket_id
+    )
+    SELECT count(*) INTO v_count FROM breached;
+
+    WITH breached AS (
+        UPDATE support.ticket_sla s
+        SET resolution_breached_at=now(), updated_at=now()
+        FROM support.tickets t
+        WHERE t.id=s.ticket_id
+          AND s.resolved_at IS NULL
+          AND s.resolution_due_at < now()
+          AND s.resolution_breached_at IS NULL
+          AND t.status::text NOT IN ('resolved','closed')
+        RETURNING s.ticket_id
+    )
+    SELECT v_count + count(*) INTO v_count FROM breached;
+    RETURN v_count;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION support.capture_first_response_for_sla()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -355,7 +393,9 @@ BEGIN
     IF NEW.sender_type='agent' AND NEW.is_internal=false THEN
         SELECT c.ticket_id INTO v_ticket_id
         FROM support.conversations c WHERE c.id=NEW.conversation_id;
-        UPDATE support.ticket_sla SET first_responded_at=NEW.created_at,updated_at=now()
+        UPDATE support.ticket_sla SET first_responded_at=NEW.created_at,
+            first_response_breached_at=CASE WHEN NEW.created_at > first_response_due_at THEN NEW.created_at ELSE first_response_breached_at END,
+            updated_at=now()
         WHERE ticket_id=v_ticket_id AND first_responded_at IS NULL;
     END IF;
     RETURN NEW;
@@ -368,6 +408,7 @@ ALTER FUNCTION support.initialize_ticket_sla_for_id(uuid) OWNER TO postgres;
 ALTER FUNCTION support.initialize_ticket_sla_from_row(support.tickets) OWNER TO postgres;
 ALTER FUNCTION support.refresh_ticket_sla_on_ticket_change() OWNER TO postgres;
 ALTER FUNCTION support.capture_first_response_for_sla() OWNER TO postgres;
+ALTER FUNCTION support.mark_sla_breaches() OWNER TO postgres;
 
 REVOKE ALL ON FUNCTION support.add_business_minutes(timestamptz,integer,uuid) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION support.initialize_ticket_sla() FROM PUBLIC,anon,authenticated;
@@ -375,6 +416,7 @@ REVOKE ALL ON FUNCTION support.initialize_ticket_sla_for_id(uuid) FROM PUBLIC,an
 REVOKE ALL ON FUNCTION support.initialize_ticket_sla_from_row(support.tickets) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION support.refresh_ticket_sla_on_ticket_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION support.capture_first_response_for_sla() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION support.mark_sla_breaches() FROM PUBLIC,anon,authenticated;
 
 DROP TRIGGER IF EXISTS tickets_initialize_sla ON support.tickets;
 CREATE TRIGGER tickets_initialize_sla
