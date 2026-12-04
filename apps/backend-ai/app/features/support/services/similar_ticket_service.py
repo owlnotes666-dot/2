@@ -136,6 +136,8 @@ async def analyze_similar_tickets(
         raise HTTPException(status_code=422, detail="Ticket has insufficient public conversation content.")
 
     try:
+        if not settings.jina_api_key:
+            raise ProviderConfigurationError("Jina API key is not configured.")
         embedding_provider = JinaEmbeddingProvider()
         passage_vector = _vector_literal((await embedding_provider.embed_documents([context]))[0])
         query_vector = _vector_literal(await embedding_provider.embed_query(context))
@@ -206,6 +208,8 @@ async def index_similar_tickets(
     ticket_repo = TicketRepository(client)
     similar_repo = SimilarTicketRepository(client)
     try:
+        if not settings.jina_api_key:
+            raise ProviderConfigurationError("Jina API key is not configured.")
         result = ticket_repo.list_tickets(page=page, page_size=page_size)
         rows = result.data or []
         contexts: list[tuple[dict, str]] = []
