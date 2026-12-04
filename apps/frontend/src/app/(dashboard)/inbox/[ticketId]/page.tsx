@@ -513,6 +513,18 @@ export default function TicketDetailsPage() {
               </button>
             </header>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+              {duplicateNotice && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`rounded-xl border p-3 text-sm ${duplicateReviewMutation.isError ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-500/10 dark:text-red-200" : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"}`}
+                >
+                  {duplicateNotice}
+                </div>
+              )}
+              {duplicateReviewMutation.isPending && (
+                <p role="status" className="text-xs text-gray-500">Saving your duplicate decision…</p>
+              )}
               {similarTicketsMutation.data.items.length === 0 && <p className="text-sm text-gray-500">No similar tickets found yet.</p>}
               {similarTicketsMutation.data.items.map((item) => (
                 <article key={item.ticket_id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
