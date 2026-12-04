@@ -71,6 +71,7 @@ CREATE TABLE support.ticket_sla (
     first_response_due_at timestamptz,
     resolution_due_at timestamptz NOT NULL,
     first_responded_at timestamptz,
+    resolution_started_at timestamptz NOT NULL,
     resolved_at timestamptz,
     first_response_breached_at timestamptz,
     resolution_breached_at timestamptz,
