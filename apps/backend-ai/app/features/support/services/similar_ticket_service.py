@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import math
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -7,7 +8,7 @@ from app.core.config import settings
 from app.core.providers.base import ProviderMessage
 
 from app.core.dependencies.support_auth import SupportUser
-from app.core.providers.exceptions import ProviderError
+from app.core.providers.exceptions import ProviderConfigurationError, ProviderError
 from app.core.providers.jina_embeddings import JinaEmbeddingProvider
 from app.core.supabase import get_supabase_user_client
 from app.features.support.repositories.similar_ticket_repository import SimilarTicketRepository
@@ -38,7 +39,7 @@ def _format_ticket_context(ticket: dict, messages: list[dict]) -> str:
 
 
 def _vector_literal(values: list[float]) -> str:
-    if len(values) != 1024 or any(not isinstance(value, (int, float)) for value in values):
+    if len(values) != 1024 or any(not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in values):
         raise ValueError("Embedding must contain exactly 1024 numeric dimensions.")
     return "[" + ",".join(f"{float(value):.8f}" for value in values) + "]"
 
@@ -175,6 +176,9 @@ async def analyze_similar_tickets(
     except (ValueError, KeyError, TypeError):
         logger.exception("Similar-ticket analysis returned invalid data.")
         raise HTTPException(status_code=502, detail="Unable to process similar-ticket analysis.") from None
+    except ProviderConfigurationError:
+        logger.exception("Embedding or AI provider is not configured.")
+        raise HTTPException(status_code=503, detail="AI and embedding providers must be configured for similar-ticket analysis.") from None
     except ProviderError:
         logger.exception("Embedding provider failed during similar-ticket analysis.")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Similar-ticket analysis is temporarily unavailable.") from None
