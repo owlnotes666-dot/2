@@ -8,7 +8,6 @@ from app.core.config import settings
 from app.core.dependencies.support_auth import SupportUser
 from app.core.providers.base import ProviderMessage
 from app.core.providers.exceptions import ProviderError
-from app.core.providers.factory import get_ai_provider
 from app.features.support.services.copilot_service import (
     _format_messages,
     _provider,
