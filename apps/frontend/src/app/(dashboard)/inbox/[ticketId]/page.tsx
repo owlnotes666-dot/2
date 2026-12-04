@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { inboxService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
+import { inboxService, slaService, TicketPriority, TicketStatus, TicketSLASummary } from "@/features/support/api/inbox.service";
 import { copilotService } from "@/features/support/api/copilot.service";
 import { ActivityTimeline } from "@/features/support/activity-timeline";
 
@@ -37,6 +37,12 @@ export default function TicketDetailsPage() {
     enabled: Boolean(ticketId),
   });
   const ticket = ticketQuery.data;
+  const slaQuery = useQuery({
+    queryKey: ["support-ticket-sla", ticketId],
+    queryFn: () => slaService.getTicketSLA(ticketId),
+    enabled: Boolean(ticketId && ticket),
+    refetchInterval: 60_000,
+  });
   const teamsQuery = useQuery({ queryKey: ["support-teams"], queryFn: inboxService.getTeams });
   const categoriesQuery = useQuery({ queryKey: ["support-ticket-categories"], queryFn: inboxService.getCategories });
   const customerHistoryQuery = useQuery({
@@ -382,6 +388,36 @@ export default function TicketDetailsPage() {
                 >
                   View AI answer
                 </button>
+              </div>
+            )}
+          </section>
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Smart SLA</h2><p className="mt-1 text-xs text-gray-500">Business-hours response and resolution targets.</p></div>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">SLA</span>
+            </div>
+            {slaQuery.isPending && <p className="mt-4 text-xs text-gray-500">Loading SLA status…</p>}
+            {slaQuery.isError && <p role="alert" className="mt-4 text-xs text-red-600 dark:text-red-300">SLA status is currently unavailable.</p>}
+            {!slaQuery.isPending && !slaQuery.isError && !slaQuery.data && <p className="mt-4 text-xs text-gray-500">No SLA policy is assigned to this ticket yet.</p>}
+            {slaQuery.data && (
+              <div className="mt-4 space-y-4">
+                {([
+                  { label: "First response", state: slaQuery.data.first_response_status, remaining: slaQuery.data.first_response_remaining_minutes, consumed: slaQuery.data.first_response_consumed_percent, due: slaQuery.data.first_response_due_at },
+                  { label: "Resolution", state: slaQuery.data.resolution_status, remaining: slaQuery.data.resolution_remaining_minutes, consumed: slaQuery.data.resolution_consumed_percent, due: slaQuery.data.resolution_due_at },
+                ] as const).map((item) => item.state === null ? null : (
+                  <div key={item.label}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-gray-700 dark:text-gray-200">{item.label}</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${item.state === "breached" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : item.state === "at_risk" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : item.state === "completed" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{item.state.replace("_", " ")}</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className={`h-full rounded-full ${item.state === "breached" ? "bg-red-500" : item.state === "at_risk" ? "bg-amber-500" : "bg-brand-500"}`} style={{ width: `${Math.min(100, Math.max(0, item.consumed ?? 0))}%` }} /></div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-gray-500">
+                      <span>{item.remaining === null ? "Completed" : item.remaining <= 0 ? "Deadline passed" : `${Math.floor(item.remaining / 60)}h ${item.remaining % 60}m remaining`}</span>
+                      <span>{Math.round(item.consumed ?? 0)}% used</span>
+                    </div>
+                    {item.due && <p className="mt-1 text-[10px] text-gray-400">Due {dateLabel(item.due)}</p>}
+                  </div>
+                ))}
               </div>
             )}
           </section>
