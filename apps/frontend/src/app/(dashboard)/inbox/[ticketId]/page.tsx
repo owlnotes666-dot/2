@@ -78,6 +78,10 @@ export default function TicketDetailsPage() {
     },
   });
 
+  const smartReplyMutation = useMutation({
+    mutationFn: () => copilotService.generateSmartReplies(ticketId),
+  });
+
   const sendMutation = useMutation({
     mutationFn: () => inboxService.sendMessage(ticketId, message.trim(), internal),
     onSuccess: async () => { setMessage(""); setNotice(internal ? "Internal note added." : "Reply sent."); await refresh(); },
@@ -203,6 +207,72 @@ export default function TicketDetailsPage() {
         </section>
 
         <aside className="space-y-4">
+          <section className={`${panelClass} p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Smart reply</h2>
+                <p className="mt-1 text-xs leading-5 text-gray-500">Generate three grounded drafts using the customer-visible conversation and published Knowledge Base.</p>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">AI</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => smartReplyMutation.mutate()}
+              disabled={smartReplyMutation.isPending}
+              className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {smartReplyMutation.isPending ? "Generating drafts..." : "Generate reply options"}
+            </button>
+            {smartReplyMutation.isError && (
+              <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">
+                {(smartReplyMutation.error as Error).message || "Could not generate reply options."}
+              </p>
+            )}
+            {smartReplyMutation.data && (
+              <div className="mt-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
+                  <span>Detected language: {smartReplyMutation.data.language}</span>
+                  <span>{smartReplyMutation.data.sources.length} KB sources</span>
+                </div>
+                {!smartReplyMutation.data.has_sufficient_context && (
+                  <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                    No sufficiently relevant Knowledge Base article was found. Review factual claims carefully.
+                  </p>
+                )}
+                {smartReplyMutation.data.variants.map((variant) => (
+                  <article key={variant.tone} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-semibold capitalize text-gray-800 dark:text-gray-200">{variant.tone}</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInternal(false);
+                          setMessage(variant.content);
+                          document.getElementById("ticket-reply-composer")?.focus();
+                        }}
+                        className="rounded-lg border border-brand-200 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                      >
+                        Use draft
+                      </button>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-gray-600 dark:text-gray-300">{variant.content}</p>
+                  </article>
+                ))}
+                {smartReplyMutation.data.sources.length > 0 && (
+                  <div className="border-t border-gray-100 pt-3 dark:border-gray-800">
+                    <p className="mb-2 text-[11px] font-semibold text-gray-500">Knowledge sources</p>
+                    {smartReplyMutation.data.sources.map((source) => (
+                      <div key={source.article_id} className="mb-2 text-xs">
+                        <p className="font-medium text-gray-700 dark:text-gray-200">{source.title}</p>
+                        <p className="mt-1 line-clamp-3 text-gray-500">{source.excerpt}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[10px] leading-4 text-gray-400">Drafts are never sent automatically. Select one to review and edit it in the reply composer.</p>
+              </div>
+            )}
+          </section>
           <section className={`${panelClass} p-5`}>
             <div className="flex items-center justify-between gap-2">
               <div>
