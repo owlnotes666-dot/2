@@ -125,6 +125,7 @@ export default function TicketDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["support-ticket", variables.similarTicketId] }),
         queryClient.invalidateQueries({ queryKey: ["support-tickets"] }),
         queryClient.invalidateQueries({ queryKey: ["support-inbox-duplicate-relationships"] }),
+        queryClient.invalidateQueries({ queryKey: ["support-similar-candidate-duplicate-relationships"] }),
       ]);
     },
     onError: (error) => setDuplicateNotice((error as Error).message),
