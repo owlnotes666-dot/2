@@ -251,3 +251,23 @@ def get_sla_dashboard_metrics(user: SupportUser):
     except Exception:
         logger.exception("Unable to retrieve SLA dashboard metrics.")
         raise HTTPException(status_code=503, detail="Unable to retrieve SLA dashboard metrics.") from None
+
+
+
+def get_inbox_sla_summaries(user: SupportUser, ticket_ids: list[UUID]):
+    """Return SLA summaries for a bounded inbox page in one API round trip."""
+    if not ticket_ids or len(ticket_ids) > 50:
+        raise HTTPException(status_code=422, detail="Provide between 1 and 50 ticket IDs.")
+    # The per-ticket calculator continues to enforce ticket and SLA RLS through
+    # the caller's JWT. Missing/inaccessible tickets are omitted, never exposed.
+    summaries = []
+    for ticket_id in ticket_ids:
+        try:
+            summary = get_ticket_sla_summary(user, ticket_id)
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                continue
+            raise
+        if summary is not None:
+            summaries.append(summary)
+    return summaries
