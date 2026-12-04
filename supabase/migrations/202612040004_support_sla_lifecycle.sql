@@ -82,6 +82,9 @@ BEGIN
         ) OR (
             p_day = make_date(y,12,31)
             AND extract(isodow FROM make_date(y + 1,1,1)) = 6
+        ) OR (
+            p_day = make_date(y,12,31)
+            AND extract(isodow FROM make_date(y + 1,1,1)) = 7
         );
     END IF;
     RETURN false;
