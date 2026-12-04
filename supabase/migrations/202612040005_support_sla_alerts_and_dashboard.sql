@@ -40,31 +40,43 @@ BEGIN
     -- rows prevent duplicate notification delivery on subsequent scheduler runs.
     FOR v_alert IN
         SELECT s.ticket_id, t.ticket_number, t.subject, t.assigned_agent_id, t.team_id,
-               CASE
-                 WHEN s.first_responded_at IS NULL AND s.first_response_due_at < now()
-                      AND s.first_response_breached_at IS NULL THEN 'first_response_breached'
-                 WHEN s.resolved_at IS NULL AND t.status::text NOT IN ('resolved','closed')
-                      AND s.resolution_due_at < now()
-                      AND s.resolution_breached_at IS NULL THEN 'resolution_breached'
-                 WHEN s.first_responded_at IS NULL AND s.first_response_due_at > now()
-                      AND now() >= support.add_business_minutes(
-                          s.created_at,
-                          floor(p.first_response_minutes * p.warning_percent / 100.0)::integer,
-                          s.calendar_id
-                      ) THEN 'first_response_at_risk'
-                 WHEN s.resolved_at IS NULL AND t.status::text NOT IN ('resolved','closed')
-                      AND s.resolution_due_at > now()
-                      AND now() >= support.add_business_minutes(
-                          s.created_at,
-                          floor(p.resolution_minutes * p.warning_percent / 100.0)::integer,
-                          s.calendar_id
-                      ) THEN 'resolution_at_risk'
-               END AS alert_type
+               candidate.alert_type
         FROM support.ticket_sla s
         JOIN support.tickets t ON t.id=s.ticket_id
         JOIN support.sla_policies p ON p.id=s.policy_id
+        CROSS JOIN LATERAL (
+            SELECT 'first_response_breached'::text AS alert_type
+            WHERE s.first_responded_at IS NULL
+              AND s.first_response_due_at < now()
+              AND s.first_response_breached_at IS NULL
+            UNION ALL
+            SELECT 'resolution_breached'::text
+            WHERE s.resolved_at IS NULL
+              AND t.status::text NOT IN ('resolved','closed')
+              AND s.resolution_due_at < now()
+              AND s.resolution_breached_at IS NULL
+            UNION ALL
+            SELECT 'first_response_at_risk'::text
+            WHERE s.first_responded_at IS NULL
+              AND s.first_response_due_at > now()
+              AND now() >= support.add_business_minutes(
+                  s.created_at,
+                  floor(p.first_response_minutes * p.warning_percent / 100.0)::integer,
+                  s.calendar_id
+              )
+            UNION ALL
+            SELECT 'resolution_at_risk'::text
+            WHERE s.resolved_at IS NULL
+              AND t.status::text NOT IN ('resolved','closed')
+              AND s.resolution_due_at > now()
+              AND now() >= support.add_business_minutes(
+                  s.created_at,
+                  floor(p.resolution_minutes * p.warning_percent / 100.0)::integer,
+                  s.calendar_id
+              )
+        ) candidate
         WHERE t.status::text NOT IN ('resolved','closed')
-    LOOP
+        LOOP
         IF v_alert.alert_type IS NULL THEN CONTINUE; END IF;
 
         INSERT INTO support.sla_alerts(ticket_id, alert_type)
