@@ -57,9 +57,11 @@ from app.features.support.schemas.similar_tickets import (
     DuplicateReviewRequest,
     DuplicateReviewResponse,
     SimilarTicketAnalysisResponse,
+    SimilarTicketIndexResponse,
 )
 from app.features.support.services.similar_ticket_service import (
     analyze_similar_tickets,
+    index_similar_tickets,
     review_duplicate_ticket,
 )
 from app.features.support.services.routing_service import analyze_ticket_routing
@@ -483,6 +485,24 @@ async def post_ticket_ai_analysis(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await analyze_support_ticket(current_user, ticket_id)
+
+
+@router.post(
+    "/tickets/index-similar",
+    response_model=SimilarTicketIndexResponse,
+)
+@limiter.limit("2/minute")
+async def post_index_similar_tickets(
+    request: Request,
+    current_user: SupportUser = Depends(get_current_support_admin),
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+):
+    return await index_similar_tickets(
+        current_user,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post(
