@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS support.ticket_duplicate_review_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    review_id uuid NOT NULL REFERENCES support.ticket_duplicate_reviews(id) ON DELETE CASCADE,
+    review_id uuid NOT NULL REFERENCES support.ticket_duplicate_reviews(id) ON DELETE RESTRICT,
     ticket_id uuid NOT NULL REFERENCES support.tickets(id) ON DELETE CASCADE,
     similar_ticket_id uuid NOT NULL REFERENCES support.tickets(id) ON DELETE CASCADE,
     previous_decision text,
