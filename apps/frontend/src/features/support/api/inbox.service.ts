@@ -139,3 +139,74 @@ export const inboxService = {
     });
   },
 };
+
+
+export type SLAMonitoringStatus = "on_track" | "at_risk" | "breached" | "completed";
+export interface TicketSLASummary {
+  ticket_id: string;
+  calendar_id: string;
+  policy_id: string;
+  first_response_due_at: string | null;
+  resolution_due_at: string;
+  first_responded_at: string | null;
+  resolved_at: string | null;
+  first_response_remaining_minutes: number | null;
+  resolution_remaining_minutes: number | null;
+  first_response_consumed_percent: number | null;
+  resolution_consumed_percent: number;
+  first_response_status: SLAMonitoringStatus | null;
+  resolution_status: SLAMonitoringStatus;
+}
+
+export interface SLABusinessCalendar {
+  id: string;
+  code: string;
+  name: string;
+  timezone: string;
+  workdays: number[];
+  opens_at: string;
+  closes_at: string;
+}
+export interface SLAPolicy {
+  id: string;
+  name: string;
+  priority: TicketPriority;
+  first_response_minutes: number;
+  resolution_minutes: number;
+  warning_percent: number;
+  is_active: boolean;
+}
+export interface SLAConfiguration {
+  calendars: SLABusinessCalendar[];
+  policies: SLAPolicy[];
+  team_calendars: { team_id: string; calendar_id: string; team?: { id: string; name: string } }[];
+}
+
+export const slaService = {
+  getTicketSLA(ticketId: string) {
+    return apiRequest<TicketSLASummary | null>(`/support/tickets/${ticketId}/sla`);
+  },
+  getConfiguration() {
+    return apiRequest<SLAConfiguration>("/support/sla/configuration");
+  },
+  saveCalendar(payload: Omit<SLABusinessCalendar, "id">) {
+    return apiRequest<SLABusinessCalendar>("/support/sla/calendars", {
+      method: "PUT", body: JSON.stringify(payload),
+    });
+  },
+  assignTeamCalendar(teamId: string, calendarId: string) {
+    return apiRequest("/support/sla/teams/" + teamId + "/calendar", {
+      method: "PUT", body: JSON.stringify({ calendar_id: calendarId }),
+    });
+  },
+  savePolicy(payload: Omit<SLAPolicy, "id">) {
+    return apiRequest<SLAPolicy>("/support/sla/policies", {
+      method: "PUT", body: JSON.stringify(payload),
+    });
+  },
+  saveHoliday(payload: { calendar_id: string; holiday_date: string; name: string; is_working_day: boolean }) {
+    return apiRequest("/support/sla/holidays", {
+      method: "PUT", body: JSON.stringify(payload),
+    });
+  },
+};
