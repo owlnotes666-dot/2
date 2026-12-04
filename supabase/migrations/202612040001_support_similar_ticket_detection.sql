@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS support.ticket_duplicate_reviews (
     CONSTRAINT ticket_duplicate_reviews_unique UNIQUE (ticket_id, similar_ticket_id)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS support_ticket_one_confirmed_duplicate_idx
+    ON support.ticket_duplicate_reviews(ticket_id)
+    WHERE decision = 'confirmed_duplicate';
+
 ALTER TABLE support.ticket_duplicate_reviews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE support.ticket_duplicate_reviews FROM anon, authenticated;
 GRANT SELECT ON TABLE support.ticket_duplicate_reviews TO authenticated;
@@ -138,6 +142,26 @@ BEGIN
     IF p_ticket_id = p_similar_ticket_id
        OR p_decision NOT IN ('confirmed_duplicate', 'not_duplicate') THEN
         RAISE EXCEPTION 'Invalid duplicate review.' USING ERRCODE = 'P0001';
+    END IF;
+
+    -- Keep duplicate relationships one-level deep: a canonical ticket cannot
+    -- itself be a duplicate, and a ticket already serving as canonical cannot
+    -- later be marked as a duplicate.
+    IF p_decision = 'confirmed_duplicate' AND (
+        EXISTS (
+            SELECT 1 FROM support.ticket_duplicate_reviews r
+            WHERE r.ticket_id = p_similar_ticket_id
+              AND r.decision = 'confirmed_duplicate'
+              AND (r.ticket_id, r.similar_ticket_id) <> (p_ticket_id, p_similar_ticket_id)
+        )
+        OR EXISTS (
+            SELECT 1 FROM support.ticket_duplicate_reviews r
+            WHERE r.similar_ticket_id = p_ticket_id
+              AND r.decision = 'confirmed_duplicate'
+              AND (r.ticket_id, r.similar_ticket_id) <> (p_ticket_id, p_similar_ticket_id)
+        )
+    ) THEN
+        RAISE EXCEPTION 'A canonical ticket cannot itself be a duplicate.' USING ERRCODE = 'P0001';
     END IF;
 
     INSERT INTO support.ticket_duplicate_reviews(ticket_id, similar_ticket_id, decision, created_by)
