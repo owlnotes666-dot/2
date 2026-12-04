@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 from datetime import datetime
 from uuid import UUID
 
@@ -163,7 +164,12 @@ async def analyze_ticket_routing(
             reasons=data.get("risk_reasons") or [],
             recommended_action=data.get("recommended_action"),
         )
-        confidence = float(data.get("confidence", 0))
+        raw_confidence = data.get("confidence", 0)
+        if isinstance(raw_confidence, bool):
+            raise ValueError("AI routing confidence must be numeric.")
+        confidence = float(raw_confidence)
+        if not math.isfinite(confidence) or not 0 <= confidence <= 1:
+            raise ValueError("AI routing confidence must be finite and between 0 and 1.")
         # Never surface a team choice as actionable when the model confidence is weak.
         if not team or confidence < 0.55:
             team = None
