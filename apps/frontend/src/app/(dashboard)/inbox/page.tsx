@@ -49,7 +49,7 @@ export default function InboxPage() {
   const ticketsQuery = useQuery({ queryKey: ["support-tickets", requestFilters], queryFn: () => inboxService.listTickets(requestFilters), placeholderData: (previous) => previous });
   const data = ticketsQuery.data;
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.page_size ?? 15)));
-  const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => ({ ...old, [key]: value })); setPage(1); setSelected([]); };
+  const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters((old) => { const next = { ...old, [key]: value }; if (key === "assigned_agent_id" && value) next.view = "team"; if (key === "unassigned" && value) { next.view = "team"; next.assigned_agent_id = ""; } if (key === "view" && value === "mine") { next.assigned_agent_id = ""; next.unassigned = false; } return next; }); setPage(1); setSelected([]); };
   const applySearch = (event: React.FormEvent) => { event.preventDefault(); updateFilter("search", searchInput.trim()); };
   const clearFilters = () => { setFilters(emptyFilters); setSearchInput(""); setPage(1); setSelected([]); };
   const applyQuick = (name: "mine" | "unassigned" | "open") => {
