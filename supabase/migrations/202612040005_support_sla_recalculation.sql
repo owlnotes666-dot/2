@@ -5,6 +5,106 @@ ALTER TABLE support.ticket_sla
     ADD COLUMN resolution_cycle integer NOT NULL DEFAULT 1 CHECK (resolution_cycle >= 1),
     ADD COLUMN sla_revision integer NOT NULL DEFAULT 1 CHECK (sla_revision >= 1);
 
+ALTER TABLE support.ticket_sla
+    ADD COLUMN first_response_business_minutes integer
+        CHECK (first_response_business_minutes IS NULL OR first_response_business_minutes >= 0),
+    ADD COLUMN resolution_business_minutes integer
+        CHECK (resolution_business_minutes IS NULL OR resolution_business_minutes >= 0);
+
+-- Persist actual business-time durations at completion so later policy/calendar
+-- edits cannot rewrite historical response and resolution performance.
+CREATE OR REPLACE FUNCTION support.business_minutes_between(
+    p_start_at timestamptz,
+    p_end_at timestamptz,
+    p_calendar_id uuid
+)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+    v_calendar support.business_calendars;
+    v_day date;
+    v_last_day date;
+    v_override support.business_calendar_holidays;
+    v_is_workday boolean;
+    v_open timestamptz;
+    v_close timestamptz;
+    v_left timestamptz;
+    v_right timestamptz;
+    v_total integer := 0;
+BEGIN
+    IF p_start_at IS NULL OR p_end_at IS NULL OR p_calendar_id IS NULL THEN
+        RAISE EXCEPTION 'Business-time interval and calendar are required.' USING ERRCODE = 'P0001';
+    END IF;
+    IF p_end_at <= p_start_at THEN RETURN 0; END IF;
+    SELECT * INTO v_calendar FROM support.business_calendars WHERE id = p_calendar_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Business calendar not found.' USING ERRCODE = 'P0001';
+    END IF;
+    v_day := (p_start_at AT TIME ZONE v_calendar.timezone)::date;
+    v_last_day := (p_end_at AT TIME ZONE v_calendar.timezone)::date;
+    WHILE v_day <= v_last_day LOOP
+        SELECT * INTO v_override
+        FROM support.business_calendar_holidays
+        WHERE calendar_id = p_calendar_id AND holiday_date = v_day;
+        IF FOUND THEN
+            v_is_workday := v_override.is_working_day;
+        ELSE
+            v_is_workday := extract(isodow FROM v_day)::integer = ANY(v_calendar.workdays)
+                AND NOT support.is_default_business_holiday(v_calendar.code, v_day);
+        END IF;
+        IF v_is_workday THEN
+            v_open := (v_day + v_calendar.opens_at) AT TIME ZONE v_calendar.timezone;
+            v_close := (v_day + v_calendar.closes_at) AT TIME ZONE v_calendar.timezone;
+            v_left := greatest(p_start_at, v_open);
+            v_right := least(p_end_at, v_close);
+            IF v_right > v_left THEN
+                v_total := v_total + floor(extract(epoch FROM (v_right - v_left)) / 60)::integer;
+            END IF;
+        END IF;
+        v_day := v_day + 1;
+    END LOOP;
+    RETURN v_total;
+END;
+$;
+ALTER FUNCTION support.business_minutes_between(timestamptz, timestamptz, uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION support.business_minutes_between(timestamptz, timestamptz, uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION support.capture_ticket_first_response()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE v_ticket_id uuid;
+BEGIN
+    IF NEW.sender_type::text <> 'agent' OR NEW.is_internal = true THEN RETURN NEW; END IF;
+    SELECT ticket_id INTO v_ticket_id
+    FROM support.conversations WHERE id = NEW.conversation_id;
+    IF v_ticket_id IS NOT NULL THEN
+        UPDATE support.ticket_sla s
+        SET first_responded_at = NEW.created_at,
+            first_response_business_minutes = support.business_minutes_between(
+                s.created_at, NEW.created_at, s.calendar_id
+            ),
+            first_response_breached_at = CASE
+                WHEN NEW.created_at > s.first_response_due_at
+                THEN COALESCE(s.first_response_breached_at, NEW.created_at)
+                ELSE s.first_response_breached_at
+            END,
+            updated_at = now()
+        WHERE s.ticket_id = v_ticket_id AND s.first_responded_at IS NULL;
+    END IF;
+    RETURN NEW;
+END;
+$;
+ALTER FUNCTION support.capture_ticket_first_response() OWNER TO postgres;
+REVOKE ALL ON FUNCTION support.capture_ticket_first_response() FROM PUBLIC, anon, authenticated;
+
+
 -- A reopened ticket starts a new resolution SLA cycle. Incrementing the cycle
 -- allows a new warning/breach notification without duplicating prior history.
 CREATE OR REPLACE FUNCTION support.capture_ticket_resolution()
@@ -34,6 +134,7 @@ BEGIN
                 s.calendar_id
             ),
             resolution_breached_at = NULL,
+            resolution_business_minutes = NULL,
             resolution_cycle = resolution_cycle + 1,
             sla_revision = sla_revision + 1,
             updated_at = now()
@@ -44,6 +145,20 @@ END;
 $;
 ALTER FUNCTION support.capture_ticket_resolution() OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.capture_ticket_resolution() FROM PUBLIC, anon, authenticated;
+
+
+-- Best-effort backfill for records created before business-time durations were stored.
+UPDATE support.ticket_sla s
+SET first_response_business_minutes = support.business_minutes_between(
+        s.created_at, s.first_responded_at, s.calendar_id
+    )
+WHERE s.first_responded_at IS NOT NULL AND s.first_response_business_minutes IS NULL;
+
+UPDATE support.ticket_sla s
+SET resolution_business_minutes = support.business_minutes_between(
+        s.resolution_started_at, s.resolved_at, s.calendar_id
+    )
+WHERE s.resolved_at IS NOT NULL AND s.resolution_business_minutes IS NULL;
 
 CREATE OR REPLACE FUNCTION support.recalculate_ticket_sla(p_ticket_id uuid)
 RETURNS void
