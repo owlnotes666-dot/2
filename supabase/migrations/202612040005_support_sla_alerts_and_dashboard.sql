@@ -70,12 +70,14 @@ BEGIN
               AND t.status::text NOT IN ('resolved','closed')
               AND s.resolution_due_at > now()
               AND now() >= support.add_business_minutes(
-                  s.created_at,
+                  s.resolution_started_at,
                   floor(p.resolution_minutes * p.warning_percent / 100.0)::integer,
                   s.calendar_id
               )
         ) candidate
         WHERE t.status::text NOT IN ('resolved','closed')
+           OR s.first_response_breached_at IS NOT NULL
+           OR s.resolution_breached_at IS NOT NULL
         LOOP
         IF v_alert.alert_type IS NULL THEN CONTINUE; END IF;
 
@@ -159,8 +161,8 @@ BEGIN
         'total_active', count(*) FILTER (WHERE t.status::text NOT IN ('resolved','closed')),
         'breached_tickets', count(*) FILTER (
             WHERE s.first_response_breached_at IS NOT NULL OR s.resolution_breached_at IS NOT NULL
-              OR (t.status::text NOT IN ('resolved','closed') AND
-                  (s.first_response_due_at < now() OR s.resolution_due_at < now()))
+              OR (s.first_responded_at IS NULL AND s.first_response_due_at < now())
+              OR (s.resolved_at IS NULL AND t.status::text NOT IN ('resolved','closed') AND s.resolution_due_at < now())
         ),
         'at_risk_tickets', count(*) FILTER (
             WHERE t.status::text NOT IN ('resolved','closed')
@@ -170,7 +172,7 @@ BEGIN
                     floor(p.first_response_minutes*p.warning_percent/100.0)::integer,s.calendar_id))
                 OR
                 (s.resolved_at IS NULL AND s.resolution_due_at > now()
-                 AND now() >= support.add_business_minutes(s.created_at,
+                 AND now() >= support.add_business_minutes(s.resolution_started_at,
                     floor(p.resolution_minutes*p.warning_percent/100.0)::integer,s.calendar_id))
               )
         ),
@@ -182,7 +184,7 @@ BEGIN
         'resolved_tickets', count(*) FILTER (WHERE s.resolved_at IS NOT NULL),
         'average_resolution_minutes', round(avg(
             CASE WHEN s.resolved_at IS NOT NULL THEN
-                EXTRACT(EPOCH FROM (s.resolved_at-s.created_at))/60.0 END
+                EXTRACT(EPOCH FROM (s.resolved_at-s.resolution_started_at))/60.0 END
         )::numeric,1),
         'first_response_compliance_percent', round(
             100.0 * count(*) FILTER (WHERE s.first_responded_at IS NOT NULL AND
