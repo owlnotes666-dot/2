@@ -236,7 +236,9 @@ export default function TicketDetailsPage() {
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Similar & Duplicate Tickets</h2>
                 <p className="mt-1 text-xs leading-5 text-gray-500">Find semantically related cases. AI recommendations never change ticket status or merge records.</p>
               </div>
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
+              <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[10px] font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">
+  AI
+</span>
             </div>
             <button type="button" onClick={() => similarTicketsMutation.mutate()} disabled={similarTicketsMutation.isPending}
               className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
@@ -262,7 +264,7 @@ export default function TicketDetailsPage() {
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>
                 <p className="mt-1 text-xs leading-5 text-gray-500">Review the suggested team and ticket risk. Nothing changes until you confirm a transfer.</p>
               </div>
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">AI</span>
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-brand-200/10 dark:text-brand-300">AI</span>
             </div>
             <button
               type="button"
