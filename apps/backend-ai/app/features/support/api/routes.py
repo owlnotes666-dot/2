@@ -52,6 +52,8 @@ from app.features.support.services.knowledge_service import (
 )
 
 from app.features.support.schemas.smart_reply import SmartReplyGenerationResponse
+from app.features.support.schemas.routing import IntelligentRoutingAnalysisResponse
+from app.features.support.services.routing_service import analyze_ticket_routing
 from app.features.support.schemas.copilot import (
     KnowledgeAnswerResponse,
     KnowledgeQuestionRequest,
@@ -472,6 +474,19 @@ async def post_ticket_ai_analysis(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await analyze_support_ticket(current_user, ticket_id)
+
+
+@router.post(
+    "/tickets/{ticket_id}/routing-analysis",
+    response_model=IntelligentRoutingAnalysisResponse,
+)
+@limiter.limit("5/minute")
+async def post_ticket_routing_analysis(
+    request: Request,
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await analyze_ticket_routing(current_user, ticket_id)
 
 
 @router.post(

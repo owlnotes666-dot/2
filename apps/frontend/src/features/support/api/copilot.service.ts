@@ -40,7 +40,31 @@ export interface SmartReplyGeneration {
   model: string;
 }
 
+export interface TicketRiskAssessment {
+  level: "low" | "medium" | "high";
+  escalation_likelihood: number;
+  delay_risk: number;
+  reasons: string[];
+  recommended_action: string;
+}
+
+export interface IntelligentRoutingAnalysis {
+  suggested_team_id: string | null;
+  suggested_team_name: string | null;
+  confidence: number;
+  rationale: string;
+  alternative_team_ids: string[];
+  requires_human_review: true;
+  risk: TicketRiskAssessment;
+  model: string;
+}
+
 export const copilotService = {
+  analyzeTicketRouting(ticketId: string) {
+    return apiRequest<IntelligentRoutingAnalysis>(`/support/tickets/${ticketId}/routing-analysis`, {
+      method: "POST",
+    });
+  },
   generateSmartReplies(ticketId: string) {
     return apiRequest<SmartReplyGeneration>(`/support/tickets/${ticketId}/smart-replies`, {
       method: "POST",
