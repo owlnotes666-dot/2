@@ -48,3 +48,16 @@ class SimilarTicketIndexResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class DuplicateRelationshipItem(BaseModel):
+    ticket_id: UUID
+    relationship: Literal["duplicate_of", "has_duplicate"]
+    related_ticket_id: UUID
+    related_ticket_number: int
+    related_subject: str
+    reviewed_at: datetime
+
+
+class DuplicateRelationshipsResponse(BaseModel):
+    items: list[DuplicateRelationshipItem]
