@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { inboxService, slaService, Ticket, TicketFilters, TicketPriority, TicketStatus, TicketSLASummary, SLAMonitoringStatus } from "@/features/support/api/inbox.service";
+import { inboxService, slaService, Ticket, TicketDuplicateRelationship, TicketFilters, TicketPriority, TicketStatus, TicketSLASummary, SLAMonitoringStatus } from "@/features/support/api/inbox.service";
 
 const statusLabels: Record<TicketStatus, string> = { open: "Open", in_progress: "In progress", pending: "Pending", resolved: "Resolved", closed: "Closed" };
 const priorityLabels: Record<TicketPriority, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
@@ -79,7 +79,7 @@ export default function InboxPage() {
     enabled: pageTicketIds.length > 0,
     staleTime: 30_000,
   });
-  const duplicateByTicket = new Map<string, typeof duplicateRelationshipsQuery.data.items>();
+  const duplicateByTicket = new Map<string, TicketDuplicateRelationship[]>();
   for (const relationship of duplicateRelationshipsQuery.data?.items ?? []) {
     const current = duplicateByTicket.get(relationship.ticket_id) ?? [];
     current.push(relationship);
