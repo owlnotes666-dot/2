@@ -20,7 +20,7 @@ from app.features.notifications.service import (
     mark_notification_read,
 )
 
-from app.features.support.schemas.auth import (
+from app.features.support.schemas.sla import (\n    BusinessCalendarResponse,\n    BusinessCalendarUpsertRequest,\n    SLAPolicyResponse,\n    SLAPolicyUpsertRequest,\n    TeamBusinessCalendarRequest,\n)\nfrom app.features.support.services.sla_service import (\n    list_sla_configuration,\n    set_team_business_calendar,\n    upsert_business_calendar,\n    upsert_sla_policy,\n)\n\nfrom app.features.support.schemas.auth import (
     SupportProfileResponse,
 )
 
@@ -631,3 +631,35 @@ async def post_ticket_smart_replies(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await generate_smart_reply_suggestions(current_user, ticket_id)
+
+
+@router.get("/sla/configuration")
+def get_sla_configuration(
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return list_sla_configuration(current_user)
+
+
+@router.put("/sla/calendars", response_model=BusinessCalendarResponse)
+def put_sla_calendar(
+    payload: BusinessCalendarUpsertRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return upsert_business_calendar(current_user, payload)
+
+
+@router.put("/sla/teams/{team_id}/calendar")
+def put_team_sla_calendar(
+    team_id: UUID,
+    payload: TeamBusinessCalendarRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return set_team_business_calendar(current_user, team_id, payload)
+
+
+@router.put("/sla/policies", response_model=SLAPolicyResponse)
+def put_sla_policy(
+    payload: SLAPolicyUpsertRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return upsert_sla_policy(current_user, payload)
