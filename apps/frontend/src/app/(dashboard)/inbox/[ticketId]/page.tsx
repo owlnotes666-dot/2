@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { inboxService, slaService, TicketPriority, TicketStatus, TicketSLASummary } from "@/features/support/api/inbox.service";
+import { inboxService, slaService, TicketPriority, TicketStatus } from "@/features/support/api/inbox.service";
 import { copilotService } from "@/features/support/api/copilot.service";
 import { ActivityTimeline } from "@/features/support/activity-timeline";
 
