@@ -203,13 +203,13 @@ BEGIN
 
     INSERT INTO support.ticket_sla(
         ticket_id, calendar_id, policy_id,
-        first_response_due_at, resolution_due_at, created_at, updated_at
+        first_response_due_at, resolution_due_at, resolution_started_at, created_at, updated_at
     )
     VALUES (
         p_ticket_id, v_calendar_id, v_policy.id,
         support.add_business_minutes(p_created_at, v_policy.first_response_minutes, v_calendar_id),
         support.add_business_minutes(p_created_at, v_policy.resolution_minutes, v_calendar_id),
-        p_created_at, now()
+        p_created_at, p_created_at, now()
     )
     ON CONFLICT (ticket_id) DO NOTHING;
 END;
@@ -244,13 +244,13 @@ BEGIN
 
     INSERT INTO support.ticket_sla(
         ticket_id, calendar_id, policy_id,
-        first_response_due_at, resolution_due_at, created_at, updated_at
+        first_response_due_at, resolution_due_at, resolution_started_at, created_at, updated_at
     )
     VALUES (
         NEW.id, v_calendar_id, v_policy.id,
         support.add_business_minutes(v_created, v_policy.first_response_minutes, v_calendar_id),
         support.add_business_minutes(v_created, v_policy.resolution_minutes, v_calendar_id),
-        v_created, now()
+        v_created, v_created, now()
     )
     ON CONFLICT (ticket_id) DO NOTHING;
     RETURN NEW;
@@ -283,7 +283,7 @@ BEGIN
             THEN support.add_business_minutes(NEW.created_at, v_policy.first_response_minutes, v_calendar_id)
             ELSE first_response_due_at END,
         resolution_due_at = CASE WHEN resolved_at IS NULL
-            THEN support.add_business_minutes(NEW.created_at, v_policy.resolution_minutes, v_calendar_id)
+            THEN support.add_business_minutes(resolution_started_at, v_policy.resolution_minutes, v_calendar_id)
             ELSE resolution_due_at END,
         updated_at = now()
     WHERE ticket_id = NEW.id;
@@ -337,6 +337,7 @@ BEGIN
     ELSIF OLD.status::text IN ('resolved', 'closed') THEN
         UPDATE support.ticket_sla s
         SET resolved_at = NULL,
+            resolution_started_at = now(),
             resolution_due_at = support.add_business_minutes(
                 now(),
                 (SELECT p.resolution_minutes FROM support.sla_policies p WHERE p.id = s.policy_id),
