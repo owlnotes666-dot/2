@@ -626,9 +626,16 @@ export default function TicketDetailsPage() {
                       disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300">
                       Mark as duplicate
                     </button>
-                    <button type="button" onClick={() => duplicateReviewMutation.mutate({ similarTicketId: item.ticket_id, decision: "not_duplicate" })}
+                    <button type="button" onClick={() => {
+                      const reverseRelationship = duplicateTickets.find((relationship) => relationship.related_ticket_id === item.ticket_id);
+                      duplicateReviewMutation.mutate({
+                        sourceTicketId: reverseRelationship ? item.ticket_id : ticketId,
+                        similarTicketId: reverseRelationship ? ticketId : item.ticket_id,
+                        decision: "not_duplicate",
+                      });
+                    }}
                       disabled={duplicateReviewMutation.isPending} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300">
-                      {duplicateOf?.related_ticket_id === item.ticket_id ? "Undo duplicate mark" : "Not a duplicate"}
+                      {duplicateOf?.related_ticket_id === item.ticket_id || duplicateTickets.some((relationship) => relationship.related_ticket_id === item.ticket_id) ? "Undo duplicate mark" : "Not a duplicate"}
                     </button>
                   </div>
                 </article>
