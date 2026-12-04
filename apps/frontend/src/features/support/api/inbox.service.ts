@@ -189,6 +189,11 @@ export const slaService = {
   getTicketSLA(ticketId: string) {
     return apiRequest<TicketSLASummary | null>(`/support/tickets/${ticketId}/sla`);
   },
+  getInboxSummaries(ticketIds: string[]) {
+    return apiRequest<TicketSLASummary[]>("/support/sla/inbox-summaries", {
+      method: "POST", body: JSON.stringify({ ticket_ids: ticketIds }),
+    });
+  },
   getConfiguration() {
     return apiRequest<SLAConfiguration>("/support/sla/configuration");
   },
