@@ -5,6 +5,8 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
+from app.core.config import settings
+
 from app.core.providers.base import ProviderMessage
 from app.core.providers.exceptions import ProviderError, ProviderConfigurationError
 from app.features.support.schemas.smart_reply import (
@@ -100,7 +102,7 @@ async def generate_smart_reply_suggestions(current_user, ticket_id: UUID) -> Sma
                 ProviderMessage(role="system", content=system),
                 ProviderMessage(role="user", content=prompt),
             ],
-            model=__import__("app.core.config", fromlist=["settings"]).settings.ai_model,
+            model=settings.ai_model,
             max_tokens=1800,
             temperature=0.25,
         )
