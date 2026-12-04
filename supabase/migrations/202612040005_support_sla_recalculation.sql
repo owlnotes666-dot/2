@@ -23,7 +23,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
     v_calendar support.business_calendars;
     v_day date;
@@ -69,7 +69,7 @@ BEGIN
     END LOOP;
     RETURN v_total;
 END;
-$;
+$$;
 ALTER FUNCTION support.business_minutes_between(timestamptz, timestamptz, uuid) OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.business_minutes_between(timestamptz, timestamptz, uuid) FROM PUBLIC, anon, authenticated;
 
@@ -78,7 +78,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE v_ticket_id uuid;
 BEGIN
     IF NEW.sender_type::text <> 'agent' OR NEW.is_internal = true THEN RETURN NEW; END IF;
@@ -100,7 +100,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 ALTER FUNCTION support.capture_ticket_first_response() OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.capture_ticket_first_response() FROM PUBLIC, anon, authenticated;
 
@@ -112,11 +112,13 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
     IF NEW.status::text IN ('resolved', 'closed') THEN
         UPDATE support.ticket_sla
         SET resolved_at = COALESCE(resolved_at, now()),
+            resolution_business_minutes = COALESCE(resolution_business_minutes,
+                support.business_minutes_between(resolution_started_at, now(), calendar_id)),
             resolution_breached_at = CASE
                 WHEN COALESCE(resolved_at, now()) > resolution_due_at
                 THEN COALESCE(resolution_breached_at, COALESCE(resolved_at, now()))
@@ -142,7 +144,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 ALTER FUNCTION support.capture_ticket_resolution() OWNER TO postgres;
 REVOKE ALL ON FUNCTION support.capture_ticket_resolution() FROM PUBLIC, anon, authenticated;
 
