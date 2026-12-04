@@ -40,3 +40,11 @@ class DuplicateReviewResponse(BaseModel):
     decision: Literal["confirmed_duplicate", "not_duplicate"]
     created_by: UUID
     created_at: datetime
+
+
+class SimilarTicketIndexResponse(BaseModel):
+    indexed: int
+    skipped: int
+    total: int
+    page: int
+    page_size: int
