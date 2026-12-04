@@ -51,6 +51,7 @@ from app.features.support.services.knowledge_service import (
     update_knowledge_article,
 )
 
+from app.features.support.schemas.smart_reply import SmartReplyGenerationResponse
 from app.features.support.schemas.copilot import (
     KnowledgeAnswerResponse,
     KnowledgeQuestionRequest,
@@ -60,6 +61,8 @@ from app.features.support.schemas.copilot import (
     ReplySuggestionResponse,
     TicketAnalysisResponse,
 )
+from app.features.support.services.smart_reply_service import generate_smart_reply_suggestions
+
 from app.features.support.services.copilot_service import (
     analyze_support_ticket,
     answer_knowledge_question,
@@ -544,3 +547,16 @@ def patch_support_notification_read(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return mark_notification_read(current_user, notification_id)
+
+
+@router.post(
+    "/tickets/{ticket_id}/smart-replies",
+    response_model=SmartReplyGenerationResponse,
+)
+@limiter.limit("5/minute")
+async def post_ticket_smart_replies(
+    request: Request,
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await generate_smart_reply_suggestions(current_user, ticket_id)
