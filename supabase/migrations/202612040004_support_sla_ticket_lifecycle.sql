@@ -325,67 +325,22 @@ BEGIN
     END IF;
 
     IF NEW.status::text IN ('resolved','closed') AND OLD.status::text NOT IN ('resolved','closed') THEN
-        UPDATE support.ticket_sla SET resolved_at=now(),updated_at=now()
+        UPDATE support.ticket_sla
+        SET resolved_at=now(),
+            resolution_breached_at=CASE WHEN now() > resolution_due_at THEN now() ELSE resolution_breached_at END,
+            updated_at=now()
         WHERE ticket_id=NEW.id AND resolved_at IS NULL;
     ELSIF NEW.status::text NOT IN ('resolved','closed') AND OLD.status::text IN ('resolved','closed') THEN
-        UPDATE support.ticket_sla SET resolved_at=NULL,
+        UPDATE support.ticket_sla
+        SET resolved_at=NULL,
             resolution_due_at=support.add_business_minutes(now(),
                 (SELECT p.resolution_minutes FROM support.sla_policies p WHERE p.id=ticket_sla.policy_id),
                 ticket_sla.calendar_id),
+            resolution_breached_at=NULL,
             updated_at=now()
         WHERE ticket_id=NEW.id;
     END IF;
     RETURN NEW;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION support.initialize_ticket_sla_for_id(p_ticket_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE v_ticket support.tickets;
-BEGIN
-    SELECT * INTO v_ticket FROM support.tickets WHERE id=p_ticket_id;
-    IF NOT FOUND THEN RETURN; END IF;
-    PERFORM support.initialize_ticket_sla_from_row(v_ticket);
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION support.initialize_ticket_sla_from_row(p_ticket support.tickets)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-    v_calendar_id uuid;
-    v_policy support.sla_policies;
-BEGIN
-    SELECT tbc.calendar_id INTO v_calendar_id
-    FROM support.team_business_calendars tbc WHERE tbc.team_id=p_ticket.team_id;
-    IF v_calendar_id IS NULL THEN
-        SELECT id INTO v_calendar_id FROM support.business_calendars WHERE code='europe';
-    END IF;
-    SELECT * INTO v_policy FROM support.sla_policies
-    WHERE priority=p_ticket.priority::text AND is_active=true;
-    IF v_calendar_id IS NULL OR v_policy.id IS NULL THEN RETURN; END IF;
-
-    INSERT INTO support.ticket_sla(ticket_id,calendar_id,policy_id,first_response_due_at,resolution_due_at)
-    VALUES (
-        p_ticket.id,v_calendar_id,v_policy.id,
-        CASE WHEN EXISTS (SELECT 1 FROM support.ticket_sla s WHERE s.ticket_id=p_ticket.id AND s.first_responded_at IS NOT NULL)
-             THEN NULL ELSE support.add_business_minutes(p_ticket.created_at,v_policy.first_response_minutes,v_calendar_id) END,
-        support.add_business_minutes(
-            COALESCE((SELECT s.created_at FROM support.ticket_sla s WHERE s.ticket_id=p_ticket.id),p_ticket.created_at),
-            v_policy.resolution_minutes,v_calendar_id)
-    )
-    ON CONFLICT(ticket_id) DO UPDATE SET
-        calendar_id=EXCLUDED.calendar_id,policy_id=EXCLUDED.policy_id,
-        first_response_due_at=CASE WHEN support.ticket_sla.first_responded_at IS NULL THEN EXCLUDED.first_response_due_at ELSE support.ticket_sla.first_response_due_at END,
-        resolution_due_at=CASE WHEN support.ticket_sla.resolved_at IS NULL THEN EXCLUDED.resolution_due_at ELSE support.ticket_sla.resolution_due_at END,
-        updated_at=now();
 END;
 $$;
 
