@@ -259,8 +259,6 @@ export default function TicketDetailsPage() {
           <section className={`${panelClass} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>between gap-3">
-              <div>
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">AI routing & risk</h2>
                 <p className="mt-1 text-xs leading-5 text-gray-500">Review the suggested team and ticket risk. Nothing changes until you confirm a transfer.</p>
               </div>
