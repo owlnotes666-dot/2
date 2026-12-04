@@ -218,7 +218,7 @@ async def index_similar_tickets(
             raise ProviderConfigurationError("Jina API key is not configured.")
         result = ticket_repo.list_tickets(page=page, page_size=page_size)
         rows = result.data or []
-        contexts: list[tuple[dict, str]] = []
+        contexts: list[tuple[dict, str, str]] = []
         skipped = 0
         for ticket in rows:
             conversation = ticket_repo.get_conversation(UUID(ticket["id"]))
@@ -230,17 +230,23 @@ async def index_similar_tickets(
             if len(context.strip()) < 12:
                 skipped += 1
                 continue
-            contexts.append((ticket, context))
+            fingerprint = hashlib.sha256(context.encode("utf-8")).hexdigest()
+            contexts.append((ticket, context, fingerprint))
 
+        existing = similar_repo.get_fingerprints([UUID(ticket["id"]) for ticket, _, _ in contexts])
+        pending = [
+            (ticket, context, fingerprint)
+            for ticket, context, fingerprint in contexts
+            if existing.get(str(ticket["id"])) != fingerprint
+        ]
         indexed = 0
-        if contexts:
+        if pending:
             provider = JinaEmbeddingProvider()
-            vectors = await provider.embed_documents([context for _, context in contexts])
-            if len(vectors) != len(contexts):
+            vectors = await provider.embed_documents([context for _, context, _ in pending])
+            if len(vectors) != len(pending):
                 raise ValueError("Embedding provider returned an unexpected batch size.")
-            for (ticket, context), values in zip(contexts, vectors):
+            for (ticket, context, fingerprint), values in zip(pending, vectors):
                 vector = _vector_literal(values)
-                fingerprint = hashlib.sha256(context.encode("utf-8")).hexdigest()
                 similar_repo.upsert_embedding(UUID(ticket["id"]), vector, fingerprint)
                 indexed += 1
 
