@@ -53,6 +53,15 @@ from app.features.support.services.knowledge_service import (
 
 from app.features.support.schemas.smart_reply import SmartReplyGenerationResponse
 from app.features.support.schemas.routing import IntelligentRoutingAnalysisResponse
+from app.features.support.schemas.similar_tickets import (
+    DuplicateReviewRequest,
+    DuplicateReviewResponse,
+    SimilarTicketAnalysisResponse,
+)
+from app.features.support.services.similar_ticket_service import (
+    analyze_similar_tickets,
+    review_duplicate_ticket,
+)
 from app.features.support.services.routing_service import analyze_ticket_routing
 from app.features.support.schemas.copilot import (
     KnowledgeAnswerResponse,
@@ -474,6 +483,31 @@ async def post_ticket_ai_analysis(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await analyze_support_ticket(current_user, ticket_id)
+
+
+@router.post(
+    "/tickets/{ticket_id}/similar-tickets",
+    response_model=SimilarTicketAnalysisResponse,
+)
+@limiter.limit("5/minute")
+async def post_similar_ticket_analysis(
+    request: Request,
+    ticket_id: UUID,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return await analyze_similar_tickets(current_user, ticket_id)
+
+
+@router.post(
+    "/tickets/{ticket_id}/duplicate-review",
+    response_model=DuplicateReviewResponse,
+)
+def post_duplicate_ticket_review(
+    ticket_id: UUID,
+    payload: DuplicateReviewRequest,
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return review_duplicate_ticket(current_user, ticket_id, payload)
 
 
 @router.post(
