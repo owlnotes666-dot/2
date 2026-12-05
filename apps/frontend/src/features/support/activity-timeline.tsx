@@ -47,7 +47,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { dateSt
 export function ActivityTimeline({ events }: { events: TicketActivityEvent[] }) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const reduceMotion = useReducedMotion();
+
   return (
     <>
       <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
