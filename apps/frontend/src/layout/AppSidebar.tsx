@@ -23,31 +23,33 @@ function SupportLogo({ expanded }: { expanded: boolean }) {
   return (
     <motion.span
       aria-hidden="true"
-      className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[15px] bg-gradient-to-br from-brand-500 via-brand-600 to-indigo-700 text-white shadow-md shadow-brand-600/20"
-      animate={reduceMotion ? undefined : { scale: expanded ? 1 : 0.96, borderRadius: expanded ? 15 : 13 }}
-      transition={{ type: "spring", stiffness: 360, damping: 24 }}
+      className="flex shrink-0 items-center justify-center"
+      initial={false}
+      animate={reduceMotion ? { scale: expanded ? 1 : 0.94 } : {
+        scale: expanded ? [1, 1.035, 1] : [0.94, 0.98, 0.94],
+        y: [0, -2, 0],
+        rotate: expanded ? [0, 1.5, 0] : [0, -1.5, 0],
+      }}
+      transition={reduceMotion
+        ? { duration: 0.25 }
+        : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
     >
       <motion.svg
-        width="25" height="25" viewBox="0 0 24 24" fill="none"
+        version="1.1"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 40 32"
+        width={expanded ? 48 : 40}
+        height={expanded ? 39 : 32}
+        fill="#808184"
         initial={false}
-        animate={reduceMotion ? undefined : { rotate: expanded ? 0 : -5 }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        animate={reduceMotion ? undefined : { scale: expanded ? 1.04 : 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 18 }}
       >
-        <path d="M20 11.2a7.7 7.7 0 0 1-8 7.3 8.8 8.8 0 0 1-3.5-.7L4 19l1.2-3.5A7 7 0 0 1 4 11.2 7.7 7.7 0 0 1 12 4a7.7 7.7 0 0 1 8 7.2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        <motion.path
-          d="m8.7 11.7 2.1 2.1 4.5-4.6"
-          stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
-          initial={false}
-          animate={reduceMotion ? undefined : { pathLength: expanded ? 1 : 0.88, opacity: 1 }}
-          transition={{ duration: 0.28, ease: "easeInOut" }}
+        <path
+          fill="#808184"
+          d="M34.91,14.667c-0.067-3.497-1.359-6.884-3.691-9.549c-2.84-3.248-6.938-5.111-11.242-5.111c-4.311,0-8.408,1.859-11.242,5.1c-2.355,2.693-3.63,6.121-3.673,9.651c-2.922,0.5-5.084,2.941-5.124,5.919c-0.012,0.042-0.018,0.086-0.018,0.13C-0.08,24.222,2.672,27,6.055,27h4.539c2.056,3.03,5.527,5,9.383,5c5.647,0,10.476-4.221,11.229-9.819l0.758-5.633c0.466-3.458-0.585-6.948-2.882-9.574s-5.615-4.133-9.104-4.133s-6.808,1.506-9.104,4.133S7.524,13.09,7.99,16.548l0.758,5.633c0.184,1.37,0.616,2.656,1.24,3.819H7.919c-0.486-1.093-0.824-2.292-0.996-3.573l-0.758-5.631c-0.064-0.474-0.099-0.948-0.114-1.421c0.037-0.078,0.062-0.162,0.053-0.255c-0.005-0.059-0.026-0.113-0.05-0.163C6.05,11.598,7.248,8.325,9.486,5.766c2.645-3.024,6.468-4.758,10.49-4.758c4.017,0,7.84,1.738,10.49,4.769c2.22,2.538,3.429,5.777,3.445,9.11C33.887,14.94,33.87,15,33.865,15.063c-0.008,0.088,0.009,0.173,0.043,0.248c-0.013,0.503-0.053,1.007-0.12,1.511l-0.758,5.661c-0.205,1.526-0.607,2.936-1.076,3.772c-0.086,0.155-0.085,0.344,0.005,0.498C32.049,26.906,32.213,27,32.391,27h1.555C37.284,27,40,24.215,40,20.735C40,17.674,37.846,15.15,34.91,14.667z M9.738,22.047L8.98,16.415c-0.426-3.172,0.537-6.373,2.645-8.782c2.106-2.409,5.15-3.791,8.352-3.791s6.245,1.382,8.352,3.791c2.107,2.41,3.07,5.61,2.645,8.782l-0.758,5.633C29.527,27.151,25.126,31,19.977,31c-3.272,0-6.238-1.557-8.145-4H15c0.018,0,0.032-0.008,0.049-0.01C15.278,28.134,16.289,29,17.5,29h4c1.379,0,2.5-1.122,2.5-2.5S22.879,24,21.5,24h-4c-1.211,0-2.222,0.866-2.451,2.01C15.032,26.008,15.018,26,15,26h-3.853C10.429,24.819,9.932,23.486,9.738,22.047z M16,26.5c0-0.827,0.673-1.5,1.5-1.5h4c0.827,0,1.5,0.673,1.5,1.5S22.327,28,21.5,28h-4C16.673,28,16,27.327,16,26.5z M6.836,26H6.055c-2.804,0-5.091-2.285-5.134-5.111c0.01-0.041,0.016-0.083,0.016-0.125c0-2.472,1.75-4.516,4.145-4.996c0.022,0.387,0.041,0.774,0.093,1.162l0.758,5.631C6.096,23.78,6.404,24.93,6.836,26z M33.945,26h-0.767c0.37-0.917,0.673-2.12,0.842-3.384l0.758-5.661c0.058-0.425,0.097-0.851,0.117-1.275C37.271,16.145,39,18.228,39,20.792C39,23.664,36.732,26,33.945,26z"
         />
       </motion.svg>
-      <motion.span
-        className="absolute right-[7px] top-[6px] h-1.5 w-1.5 rounded-full bg-white"
-        initial={false}
-        animate={reduceMotion ? undefined : { scale: expanded ? 1 : 0.72, opacity: expanded ? 1 : 0.8 }}
-        transition={{ duration: 0.22 }}
-      />
     </motion.span>
   );
 }
@@ -74,7 +76,7 @@ export default function AppSidebar() {
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <Link href="/" aria-label="Go to dashboard" title="Dashboard" className={`mb-9 flex h-12 items-center px-2 ${expanded ? "justify-start" : "justify-center"}`}>
+      <Link href="/" aria-label="Go to dashboard" title="Dashboard" className="mb-9 flex h-14 w-full items-center justify-center">
         <SupportLogo expanded={expanded} />
       </Link>
 
