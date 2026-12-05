@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import MotionReveal from "@/shared/components/motion/MotionReveal";
@@ -44,6 +45,7 @@ function Metric({ label, value, note }: { label: string; value: string | number;
 }
 
 export default function PerformanceIntelligencePage() {
+  const reduceMotion = useReducedMotion();
   const today = new Date();
   const [endDate, setEndDate] = useState(dateValue(today));
   const [startDate, setStartDate] = useState(dateValue(new Date(today.getTime() - 27 * 86400000)));
@@ -119,21 +121,21 @@ export default function PerformanceIntelligencePage() {
         <article className={panel}>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Ticket volume forecast</h2>
           <p className="mt-1 text-xs text-gray-500">Seven-day outlook · confidence: {data.forecast.confidence}</p>
-          {data.forecast.daily_forecast.length ? <div className="mt-5 space-y-3">{data.forecast.daily_forecast.map((item) => <div key={item.date} className="flex items-center gap-3 text-xs"><span className="w-24 shrink-0 text-gray-500">{item.date}</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, item.expected_tickets / Math.max(1, data.forecast.average_daily_tickets ?? 1) * 100)}%` }} /></div><span className="w-12 text-right font-semibold text-gray-800 dark:text-gray-200">{item.expected_tickets.toFixed(1)}</span></div>)}</div> : <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"><p className="font-semibold">Forecast not shown yet</p><p className="mt-1 text-xs leading-5">{data.forecast.confidence_reason} Collect more historical activity before relying on a volume estimate.</p></div>}
+          {data.forecast.daily_forecast.length ? <div className="mt-5 space-y-3">{data.forecast.daily_forecast.map((item) => <div key={item.date} className="flex items-center gap-3 text-xs"><span className="w-24 shrink-0 text-gray-500">{item.date}</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className="h-full rounded-full bg-brand-500" initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: Math.min(100, item.expected_tickets / Math.max(1, data.forecast.average_daily_tickets ?? 1) * 100) / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.6, delay: reduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div><span className="w-12 text-right font-semibold text-gray-800 dark:text-gray-200">{item.expected_tickets.toFixed(1)}</span></div>)}</div> : <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"><p className="font-semibold">Forecast not shown yet</p><p className="mt-1 text-xs leading-5">{data.forecast.confidence_reason} Collect more historical activity before relying on a volume estimate.</p></div>}
           <p className="mt-4 text-xs text-gray-500">Historical observations and forecasts are kept separate. {data.forecast.confidence_reason}</p>
         </article>
 
         <article className={panel}>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Peak hours and weekdays</h2>
           <p className="mt-1 text-xs text-gray-500">Ticket creation patterns in the selected timezone.</p>
-          {peak.length ? <div className="mt-4 space-y-3">{peak.map((item, index) => <div key={`${item.weekday}-${item.hour}`} className="flex items-center gap-3 text-xs"><span className="w-28 shrink-0 text-gray-600 dark:text-gray-300">{weekdays[item.weekday % 7]} · {String(item.hour).padStart(2, "0")}:00</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${item.tickets / maxPeak * 100}%` }} /></div><span className="w-8 text-right font-semibold text-gray-800 dark:text-gray-200">{item.tickets}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No ticket creation data for this period.</p>}
+          {peak.length ? <div className="mt-4 space-y-3">{peak.map((item, index) => <div key={`${item.weekday}-${item.hour}`} className="flex items-center gap-3 text-xs"><span className="w-28 shrink-0 text-gray-600 dark:text-gray-300">{weekdays[item.weekday % 7]} · {String(item.hour).padStart(2, "0")}:00</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className="h-full rounded-full bg-indigo-500" initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: item.tickets / maxPeak }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.04, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div><span className="w-8 text-right font-semibold text-gray-800 dark:text-gray-200">{item.tickets}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No ticket creation data for this period.</p>}
         </article>
       </section>
 
       <section className={panel}>
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">Daily ticket history</h2>
         <p className="mt-1 text-xs text-gray-500">Observed incoming tickets per day; no forecast values are mixed into this chart.</p>
-        {data.daily_history.length ? <div className="mt-5 flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700">{data.daily_history.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end"><div title={`${item.date}: ${item.created}`} className="w-full rounded-t-sm bg-brand-500/80" style={{ height: item.created ? `${Math.max(4, item.created / maxDaily * 100)}%` : "0%" }} /><span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date.slice(0, 10)}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No history available.</p>}
+        {data.daily_history.length ? <div className="mt-5 flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700">{data.daily_history.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end"><motion.div title={`${item.date}: ${item.created}`} className="w-full rounded-t-sm bg-brand-500/80" style={{ height: item.created ? `${Math.max(4, item.created / maxDaily * 100)}%` : "0%", transformOrigin: "bottom" }} initial={reduceMotion ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.04, ease: [0.22, 1, 0.36, 1] }} /><span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date.slice(0, 10)}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No history available.</p>}
       </section>
 
       <section className={panel}>
