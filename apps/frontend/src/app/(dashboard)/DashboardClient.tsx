@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import { dashboardService } from "@/features/support/api/dashboard.service";
 import type { DashboardActivity, DashboardOverview } from "@/features/support/api/dashboard.service";
+import { performanceIntelligenceService } from "@/features/support/api/performance-intelligence.service";
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -113,10 +114,16 @@ export default function DashboardClient() {
     enabled: !!profileQuery.data,
     staleTime: 30000,
   });
+  const insightsQuery = useQuery({
+    queryKey: ["support-dashboard-insights", query],
+    queryFn: () => performanceIntelligenceService.getInsights(query),
+    enabled: !!profileQuery.data && profileQuery.data.role === "admin" && validRange,
+    staleTime: 60000,
+  });
   const profile = profileQuery.data;
   const data = overviewQuery.data;
   const isAdmin = profile?.role === "admin";
-  const refresh = () => { void overviewQuery.refetch(); void notificationsQuery.refetch(); };
+  const refresh = () => { void overviewQuery.refetch(); void notificationsQuery.refetch(); if (isAdmin) void insightsQuery.refetch(); };
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
@@ -172,7 +179,14 @@ export default function DashboardClient() {
           <div className="mt-5 space-y-3">
             <div className="rounded-xl bg-red-50 p-3 dark:bg-red-500/10"><p className="text-sm font-medium text-red-800 dark:text-red-300">{data.sla?.breached_tickets ?? 0} breached tickets</p><p className="mt-1 text-xs text-red-700/80 dark:text-red-300/70">Review tickets that have exceeded their SLA target.</p></div>
             <div className="rounded-xl bg-amber-50 p-3 dark:bg-amber-500/10"><p className="text-sm font-medium text-amber-800 dark:text-amber-300">{data.sla?.at_risk_tickets ?? 0} tickets at risk</p><p className="mt-1 text-xs text-amber-700/80 dark:text-amber-300/70">Prioritize work approaching an SLA deadline.</p></div>
-            <p className="text-[11px] leading-5 text-gray-400">Team and SLA health figures are current operational snapshots; ticket volume and response metrics follow the selected date range.</p>
+            {insightsQuery.isPending && <p className="text-xs text-gray-500">Loading AI performance insights…</p>}
+            {insightsQuery.isError && <p className="text-xs text-amber-600">AI insights are temporarily unavailable. View the Performance Intelligence page for details.</p>}
+            {insightsQuery.data && <>
+              <p className="text-xs leading-5 text-gray-700 dark:text-gray-300">{insightsQuery.data.executive_summary}</p>
+              {insightsQuery.data.anomalies.slice(0, 2).map((item) => <div key={item.title} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700"><p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.title}</p><p className="mt-1 text-xs text-gray-500">{item.evidence}</p></div>)}
+              {insightsQuery.data.emerging_topics.slice(0, 3).map((item) => <div key={item.category_id} className="flex items-center justify-between gap-3 text-xs"><span className="text-gray-600 dark:text-gray-300">{item.category_name}</span><span className="font-medium capitalize text-gray-500">{item.signal}</span></div>)}
+            </>}
+            <p className="text-[11px] leading-5 text-gray-400">Team and SLA health figures are current operational snapshots; ticket volume and response metrics follow the selected date range. AI insights are advisory.</p>
           </div>
         </article>
       </section>}
