@@ -81,7 +81,7 @@ export default function PageLoading({ title, description, variant = "knowledge" 
 
       {showCharts && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel className="space-y-4"><Bar className="h-5 w-40" /><div className="flex h-48 items-end gap-3 border-b border-gray-100 pb-1 dark:border-gray-800">{[42, 68, 52, 86, 60, 74, 48, 92].map((height, index) => <Bar key={index} className="flex-1 rounded-t-md rounded-b-none" />)}</div></Panel>
+          <Panel className="space-y-4"><Bar className="h-5 w-40" /><div className="flex h-48 items-end gap-3 border-b border-gray-100 pb-1 dark:border-gray-800">{[42, 68, 52, 86, 60, 74, 48, 92].map((height, index) => <div key={index} className="flex flex-1 items-end"><Bar className="w-full rounded-t-md rounded-b-none" /></div>)}</div></Panel>
           <Panel className="space-y-4"><Bar className="h-5 w-36" />{Array.from({ length: 4 }).map((_, index) => <div key={index} className="space-y-2"><Bar className="h-3 w-28" /><Bar className="h-2 w-full rounded-full" /></div>)}</Panel>
         </div>
       )}
