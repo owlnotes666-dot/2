@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 type PageLoadingVariant = "knowledge" | "teams" | "dashboard" | "analytics" | "performance" | "sla" | "list";
 
 type PageLoadingProps = {
@@ -12,7 +14,7 @@ function Bar({ className = "" }: { className?: string }) {
   return <div className={`motion-safe:animate-pulse rounded-lg bg-gray-200 dark:bg-gray-800 ${className}`} />;
 }
 
-function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 ${className}`}>{children}</div>;
 }
 
