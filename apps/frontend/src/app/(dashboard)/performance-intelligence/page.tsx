@@ -72,6 +72,13 @@ export default function PerformanceIntelligencePage() {
     enabled: validRange,
     staleTime: 60000,
   });
+  const insightsQuery = useQuery({
+    queryKey: ["support-performance-insights", query],
+    queryFn: () => performanceIntelligenceService.getInsights(query),
+    enabled: validRange,
+    staleTime: 60000,
+  });
+  const insights = insightsQuery.data;
   const data = result.data;
   const peak = data?.peak_hours.slice(0, 8) ?? [];
   const maxPeak = Math.max(1, ...peak.map((item) => item.tickets));
@@ -133,6 +140,49 @@ export default function PerformanceIntelligencePage() {
         <p className="mt-1 text-xs text-gray-500">Teams and agents with at least two tickets that received a public first response.</p>
         {data.response_bottlenecks.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-gray-500"><tr><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Agent</th><th className="pb-3 pr-4 font-medium">Tickets</th><th className="pb-3 font-medium">Avg. first response</th></tr></thead><tbody>{data.response_bottlenecks.map((item) => <tr key={`${item.team_id}-${item.agent_id}`} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-4">{item.team_name ?? "Unassigned team"}</td><td className="py-3 pr-4">{item.agent_name ?? "Unassigned agent"}</td><td className="py-3 pr-4">{item.tickets_with_response}</td><td className="py-3 font-semibold">{minutes(item.average_first_response_minutes)}</td></tr>)}</tbody></table></div> : <p className="py-10 text-center text-sm text-gray-500">No response bottleneck groups meet the minimum sample size for this period.</p>}
       </section>
+      {insightsQuery.isPending && <p className="text-sm text-gray-500">Preparing AI performance insights…</p>}
+      {insightsQuery.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load AI insights: {(insightsQuery.error as Error).message}</p>}
+      {insights && <>
+        <section className={panel}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">AI executive summary</h2>
+            <span className="rounded-full bg-brand-50 px-3 py-1 text-xs text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">{insights.ai_model ?? "Data-based summary"}</span>
+          </div>
+          <p className="mt-3 text-sm leading-7 text-gray-700 dark:text-gray-300">{insights.executive_summary}</p>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className={panel}>
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Emerging topics and category trends</h2>
+            <p className="mt-1 text-xs text-gray-500">Compared with the immediately preceding period of equal length.</p>
+            {insights.emerging_topics.length ? <div className="mt-4 space-y-3">{insights.emerging_topics.map((item) => <div key={item.category_id} className="rounded-xl border border-gray-100 p-3 dark:border-gray-800">
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-gray-800 dark:text-gray-200">{item.category_name}</p><span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${item.signal === "spiking" ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300" : item.signal === "new" ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300" : item.signal === "growing" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{item.signal}</span></div>
+              <p className="mt-1 text-xs text-gray-500">{item.current_tickets} current · {item.previous_tickets} previous{item.change_percent !== null ? ` · ${item.change_percent > 0 ? "+" : ""}${item.change_percent}%` : ""}</p>
+              <p className="mt-2 text-xs leading-5 text-gray-600 dark:text-gray-400">{item.explanation}</p>
+            </div>)}</div> : <p className="py-10 text-center text-sm text-gray-500">No category activity to compare in this period.</p>}
+          </article>
+
+          <article className={panel}>
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Performance alerts</h2>
+            <p className="mt-1 text-xs text-gray-500">Signals from observed ticket volume; not automatic actions.</p>
+            {insights.anomalies.length ? <div className="mt-4 space-y-3">{insights.anomalies.map((item, index) => <div key={`${item.title}-${index}`} className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/5">
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold text-amber-900 dark:text-amber-200">{item.title}</p><span className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-300">{item.severity}</span></div>
+              <p className="mt-2 text-xs leading-5 text-amber-900/80 dark:text-amber-100/80">{item.evidence}</p><p className="mt-2 text-xs leading-5 text-amber-800 dark:text-amber-200">{item.recommendation}</p>
+            </div>)}</div> : <p className="py-10 text-center text-sm text-gray-500">No significant volume anomaly detected, or there is not enough history.</p>}
+          </article>
+        </section>
+
+        <section className={panel}>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Team capacity recommendations</h2>
+          <p className="mt-1 text-xs text-gray-500">Relative workload proxy based on open tickets per active team member, not scheduled capacity.</p>
+          {insights.capacity_recommendations.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-xs"><thead className="text-gray-500"><tr><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Open tickets</th><th className="pb-3 pr-4 font-medium">Active agents</th><th className="pb-3 pr-4 font-medium">Tickets / agent</th><th className="pb-3 pr-4 font-medium">Load</th><th className="pb-3 font-medium">Recommendation</th></tr></thead><tbody>{insights.capacity_recommendations.map((item) => <tr key={item.team_id} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-4 font-medium">{item.team_name}</td><td className="py-3 pr-4">{item.open_tickets}</td><td className="py-3 pr-4">{item.active_agents}</td><td className="py-3 pr-4">{item.open_tickets_per_agent.toFixed(2)}</td><td className="py-3 pr-4">{item.load_level.replaceAll("_", " ")}</td><td className="py-3 leading-5">{item.recommendation}</td></tr>)}</tbody></table></div> : <p className="py-10 text-center text-sm text-gray-500">No team workload data is available for the selected filters.</p>}
+        </section>
+
+        <section className={panel}>
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Methodology and limitations</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-5 text-gray-500">{insights.methodology_notes.map((note) => <li key={note}>{note}</li>)}</ul>
+        </section>
+      </>}
       <p className="text-xs leading-5 text-gray-400">Insights are descriptive and advisory. The system does not change ticket assignment, priority or status.</p>
     </>}
   </main>;
