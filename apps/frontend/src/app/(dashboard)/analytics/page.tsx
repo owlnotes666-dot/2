@@ -9,8 +9,8 @@ import MotionReveal from "@/shared/components/motion/MotionReveal";
 import PageLoading from "@/shared/components/states/PageLoading";
 
 
-const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
-const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
+const panelClass = "rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-card";
+const inputClass = "h-10 rounded-xl border border-border bg-card px-3 text-sm text-foreground/90 outline-none focus:border-brand-500 dark:border-border dark:bg-card dark:text-foreground/90";
 const priorityOptions = ["urgent", "high", "normal", "low"] as const;
 
 function dateInputValue(date: Date) {
@@ -47,9 +47,9 @@ function formatPercent(value: number | null) {
   return value === null ? "—" : `${value.toFixed(1)}%`;
 }
 function MetricCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return <MotionReveal className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
+  return <MotionReveal className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-border dark:bg-card">
     <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
-    <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{value}</p>
+    <p className="mt-3 text-3xl font-semibold tracking-tight text-foreground dark:text-foreground">{value}</p>
     {detail && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{detail}</p>}
   </MotionReveal>;
 }
@@ -59,7 +59,7 @@ function DailyChart({ items }: { items: SupportAnalyticsResponse["daily"] }) {
   const step = Math.max(1, Math.ceil(items.length / 8));
   return <div className="mt-5">
     {items.length ? <>
-      <div className="flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700 sm:gap-2">
+      <div className="flex h-48 items-end gap-1 border-b border-l border-border px-2 dark:border-border sm:gap-2">
         {items.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end justify-center">
           <motion.div title={`${item.date}: ${item.created} created`} className="w-full max-w-8 rounded-t-md bg-brand-500/80 transition-colors group-hover:bg-brand-600" style={{ height: `${Math.max(item.created ? 5 : 0, (item.created / max) * 100)}%`, transformOrigin: "bottom" }} initial={reduceMotion ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : Math.min(0.35, items.indexOf(item) * 0.012), ease: [0.22, 1, 0.36, 1] }} />
           <span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date}</span>
@@ -147,12 +147,12 @@ export default function AnalyticsDashboardPage() {
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Support analytics</h1><p className="mt-2 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Ticket volume, response performance and SLA outcomes across your support operation.</p></div>
-      <button type="button" onClick={() => data && downloadCsv(data)} disabled={!data} className="h-10 rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Export daily CSV</button>
+      <div><h1 className="mt-2 text-2xl font-semibold text-foreground dark:text-foreground">Support analytics</h1><p className="mt-2 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Ticket volume, response performance and SLA outcomes across your support operation.</p></div>
+      <button type="button" onClick={() => data && downloadCsv(data)} disabled={!data} className="h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground/90 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground/90">Export daily CSV</button>
     </header>
 
     <section className={panelClass}>
-      <div className="mb-4"><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Report filters</h2><p className="mt-1 text-xs text-gray-500">Choose a date range and narrow the report by team, agent, category or priority.</p></div>
+      <div className="mb-4"><h2 className="text-sm font-semibold text-foreground dark:text-foreground">Report filters</h2><p className="mt-1 text-xs text-gray-500">Choose a date range and narrow the report by team, agent, category or priority.</p></div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs font-medium text-gray-500">From<input aria-label="Start date" type="date" className={inputClass+" mt-1 w-full"} value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label>
         <label className="text-xs font-medium text-gray-500">To<input aria-label="End date" type="date" className={inputClass+" mt-1 w-full"} value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label>
@@ -183,8 +183,8 @@ export default function AnalyticsDashboardPage() {
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <article className={panelClass}><div><h2 className="text-base font-semibold text-gray-900 dark:text-white">Ticket volume</h2><p className="mt-1 text-xs text-gray-500">Daily incoming tickets for the selected period</p></div><DailyChart items={data.daily} /></article>
-        <article className={panelClass}><h2 className="text-base font-semibold text-gray-900 dark:text-white">Ticket status</h2><p className="mt-1 text-xs text-gray-500">Current status of tickets created in this period</p>
+        <article className={panelClass}><div><h2 className="text-base font-semibold text-foreground dark:text-foreground">Ticket volume</h2><p className="mt-1 text-xs text-gray-500">Daily incoming tickets for the selected period</p></div><DailyChart items={data.daily} /></article>
+        <article className={panelClass}><h2 className="text-base font-semibold text-foreground dark:text-foreground">Ticket status</h2><p className="mt-1 text-xs text-gray-500">Current status of tickets created in this period</p>
           {[
             ["Open", data.tickets.open_current, "bg-blue-500"],
             ["Resolved", data.tickets.resolved_current, "bg-emerald-500"],
@@ -192,19 +192,19 @@ export default function AnalyticsDashboardPage() {
           ].map(([label, value, tone]) => {
             const count = Number(value);
             const percent = data.tickets.created ? Math.min(100, count / data.tickets.created * 100) : 0;
-            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-gray-600 dark:text-gray-300">{label}</span><span className="font-semibold text-gray-900 dark:text-white">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className={`h-full rounded-full ${tone}`} initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: percent / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div></div>;
+            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-muted-foreground dark:text-muted-foreground">{label}</span><span className="font-semibold text-foreground dark:text-foreground">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-muted"><motion.div className={`h-full rounded-full ${tone}`} initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: percent / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div></div>;
           })}
           <p className="mt-5 text-[11px] leading-5 text-gray-400">Status counts reflect the latest state of tickets created during the selected date range.</p>
         </article>
       </section>
 
       {!agentId && teams.length > 0 && <section className={panelClass}>
-        <div><h2 className="text-base font-semibold text-gray-900 dark:text-white">Team comparison</h2><p className="mt-1 text-xs text-gray-500">Ticket volume and SLA compliance by team for the selected period.</p></div>
+        <div><h2 className="text-base font-semibold text-foreground dark:text-foreground">Team comparison</h2><p className="mt-1 text-xs text-gray-500">Ticket volume and SLA compliance by team for the selected period.</p></div>
         <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs">
           <thead className="text-gray-500"><tr><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Created</th><th className="pb-3 pr-4 font-medium">First response SLA</th><th className="pb-3 font-medium">Resolution SLA</th></tr></thead>
           <tbody>{teams.map((team, index) => {
             const teamData = teamComparisons[index]?.data as SupportAnalyticsResponse | undefined;
-            return <tr key={team.id} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-4 font-medium">{team.name}</td><td className="py-3 pr-4">{teamData ? teamData.tickets.created : "…"}</td><td className="py-3 pr-4">{teamData ? formatPercent(teamData.sla.first_response_compliance_percent) : "…"}</td><td className="py-3">{teamData ? formatPercent(teamData.sla.resolution_compliance_percent) : "…"}</td></tr>;
+            return <tr key={team.id} className="border-t border-gray-100 text-foreground/90 dark:border-border dark:text-muted-foreground"><td className="py-3 pr-4 font-medium">{team.name}</td><td className="py-3 pr-4">{teamData ? teamData.tickets.created : "…"}</td><td className="py-3 pr-4">{teamData ? formatPercent(teamData.sla.first_response_compliance_percent) : "…"}</td><td className="py-3">{teamData ? formatPercent(teamData.sla.resolution_compliance_percent) : "…"}</td></tr>;
           })}</tbody>
         </table></div>
         {teamComparisons.some((item) => item.isError) && <p className="mt-2 text-xs text-amber-600">Some team metrics could not be loaded.</p>}
