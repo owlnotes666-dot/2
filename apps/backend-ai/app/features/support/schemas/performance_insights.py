@@ -14,7 +14,7 @@ class EmergingTopicInsight(BaseModel):
     current_tickets: int = Field(ge=0)
     previous_tickets: int = Field(ge=0)
     change_percent: float | None = None
-    signal: Literal["new", "growing", "spiking", "stable"]
+    signal: Literal["new", "growing", "spiking", "stable", "declining"]
     explanation: str
 
 
