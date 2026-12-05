@@ -26,7 +26,7 @@ export default function PageLoading({ title, description, variant = "knowledge" 
   return (
     <section role="status" aria-live="polite" aria-label={`Loading ${title}`} className="mx-auto w-full max-w-[1440px] space-y-6">
       <span className="sr-only">Loading {title}…</span>
-      <header className="flex items-center gap-4">
+      {variant !== "list" && <header className="flex items-center gap-4">
         <Bar className="h-12 w-12 shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1 space-y-2">
           <Bar className="h-3 w-28" />
@@ -34,7 +34,7 @@ export default function PageLoading({ title, description, variant = "knowledge" 
           <Bar className="h-3 w-72 max-w-full" />
         </div>
         <Bar className="hidden h-10 w-32 sm:block" />
-      </header>
+      </header>}
 
       {showMetrics && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
