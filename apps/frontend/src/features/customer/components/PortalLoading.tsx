@@ -15,9 +15,9 @@ export default function PortalLoading({
     <div
       role="status"
       aria-live="polite"
-      className={`flex w-full items-center justify-center ${fullScreen ? "min-h-screen bg-gray-50 px-5 dark:bg-gray-950" : compact ? "py-10" : "min-h-[45vh] py-12"}`}
+      className={`flex w-full items-center justify-center ${fullScreen ? "min-h-screen bg-background px-5 dark:bg-background" : compact ? "py-10" : "min-h-[45vh] py-12"}`}
     >
-      <div className={`flex flex-col items-center text-center ${fullScreen ? "w-full max-w-sm rounded-3xl border border-gray-200/80 bg-white/90 px-8 py-10 shadow-xl shadow-gray-200/40 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90 dark:shadow-black/20" : "px-6"}`}>
+      <div className={`flex flex-col items-center text-center ${fullScreen ? "w-full max-w-sm rounded-3xl border border-border bg-card/90 px-8 py-10 shadow-xl shadow-indigo-100/50 backdrop-blur dark:border-border dark:bg-card/90 dark:shadow-black/20" : "px-6"}`}>
         <div className="relative mb-5 flex h-16 w-16 items-center justify-center">
         </div>
         <div className="mb-3 flex items-center gap-1.5" aria-hidden="true">
