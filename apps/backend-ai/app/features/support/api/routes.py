@@ -702,6 +702,17 @@ def get_support_performance_intelligence_overview(
     return get_support_performance_intelligence(current_user, query)
 
 
+@router.get(
+    "/analytics/performance-insights",
+    response_model=SupportPerformanceInsightsResponse,
+)
+async def get_support_performance_insights_overview(
+    query: Annotated[SupportPerformanceIntelligenceQuery, Depends()],
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return await get_support_performance_insights(current_user, query)
+
+
 @router.get("/sla/dashboard")
 def get_support_sla_dashboard(
     current_user: SupportUser = Depends(get_current_support_admin),
