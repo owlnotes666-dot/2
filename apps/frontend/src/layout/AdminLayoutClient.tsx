@@ -6,6 +6,7 @@ import { useSidebar } from "@/context/SidebarContext";
 import AppHeader from "@/layout/AppHeader";
 import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
+import PageTransition from "@/shared/components/motion/PageTransition";
 
 export default function AdminLayoutClient({
   children,
@@ -39,7 +40,7 @@ export default function AdminLayoutClient({
         <AppHeader />
 
         <main className="w-full min-w-0 p-4 overflow-x-hidden sm:p-6 lg:p-8">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
     </div>

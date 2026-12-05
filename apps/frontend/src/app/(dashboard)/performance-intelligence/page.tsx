@@ -1,8 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
+import MotionReveal from "@/shared/components/motion/MotionReveal";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import {
   performanceIntelligenceService,
   PerformanceIntelligenceQuery,
@@ -39,10 +43,11 @@ function minutes(value: number) {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 function Metric({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return <article className={panel}><p className="text-sm text-gray-500">{label}</p><p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{value}</p>{note && <p className="mt-2 text-xs leading-5 text-gray-500">{note}</p>}</article>;
+  return <MotionReveal className={panel + " transition-shadow duration-300 hover:shadow-md"}><p className="text-sm text-gray-500">{label}</p><p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{value}</p>{note && <p className="mt-2 text-xs leading-5 text-gray-500">{note}</p>}</MotionReveal>;
 }
 
 export default function PerformanceIntelligencePage() {
+  const reduceMotion = useReducedMotion();
   const today = new Date();
   const [endDate, setEndDate] = useState(dateValue(today));
   const [startDate, setStartDate] = useState(dateValue(new Date(today.getTime() - 27 * 86400000)));
@@ -105,7 +110,7 @@ export default function PerformanceIntelligencePage() {
       {!validRange && <p role="alert" className="mt-3 text-xs text-red-600">Start date must be on or before end date.</p>}
     </section>
 
-    {result.isPending && <p className="text-sm text-gray-500">Loading performance intelligence…</p>}
+    {result.isPending && <PageLoading title="Performance Intelligence" description="Loading performance metrics and insights" variant="performance" />}
     {result.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load intelligence: {(result.error as Error).message}</p>}
     {data && <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -118,21 +123,21 @@ export default function PerformanceIntelligencePage() {
         <article className={panel}>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Ticket volume forecast</h2>
           <p className="mt-1 text-xs text-gray-500">Seven-day outlook · confidence: {data.forecast.confidence}</p>
-          {data.forecast.daily_forecast.length ? <div className="mt-5 space-y-3">{data.forecast.daily_forecast.map((item) => <div key={item.date} className="flex items-center gap-3 text-xs"><span className="w-24 shrink-0 text-gray-500">{item.date}</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, item.expected_tickets / Math.max(1, data.forecast.average_daily_tickets ?? 1) * 100)}%` }} /></div><span className="w-12 text-right font-semibold text-gray-800 dark:text-gray-200">{item.expected_tickets.toFixed(1)}</span></div>)}</div> : <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"><p className="font-semibold">Forecast not shown yet</p><p className="mt-1 text-xs leading-5">{data.forecast.confidence_reason} Collect more historical activity before relying on a volume estimate.</p></div>}
+          {data.forecast.daily_forecast.length ? <div className="mt-5 space-y-3">{data.forecast.daily_forecast.map((item) => <div key={item.date} className="flex items-center gap-3 text-xs"><span className="w-24 shrink-0 text-gray-500">{item.date}</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className="h-full rounded-full bg-brand-500" initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: Math.min(100, item.expected_tickets / Math.max(1, data.forecast.average_daily_tickets ?? 1) * 100) / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.6, delay: reduceMotion ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div><span className="w-12 text-right font-semibold text-gray-800 dark:text-gray-200">{item.expected_tickets.toFixed(1)}</span></div>)}</div> : <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"><p className="font-semibold">Forecast not shown yet</p><p className="mt-1 text-xs leading-5">{data.forecast.confidence_reason} Collect more historical activity before relying on a volume estimate.</p></div>}
           <p className="mt-4 text-xs text-gray-500">Historical observations and forecasts are kept separate. {data.forecast.confidence_reason}</p>
         </article>
 
         <article className={panel}>
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Peak hours and weekdays</h2>
           <p className="mt-1 text-xs text-gray-500">Ticket creation patterns in the selected timezone.</p>
-          {peak.length ? <div className="mt-4 space-y-3">{peak.map((item, index) => <div key={`${item.weekday}-${item.hour}`} className="flex items-center gap-3 text-xs"><span className="w-28 shrink-0 text-gray-600 dark:text-gray-300">{weekdays[item.weekday % 7]} · {String(item.hour).padStart(2, "0")}:00</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${item.tickets / maxPeak * 100}%` }} /></div><span className="w-8 text-right font-semibold text-gray-800 dark:text-gray-200">{item.tickets}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No ticket creation data for this period.</p>}
+          {peak.length ? <div className="mt-4 space-y-3">{peak.map((item, index) => <div key={`${item.weekday}-${item.hour}`} className="flex items-center gap-3 text-xs"><span className="w-28 shrink-0 text-gray-600 dark:text-gray-300">{weekdays[item.weekday % 7]} · {String(item.hour).padStart(2, "0")}:00</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className="h-full rounded-full bg-indigo-500" initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: item.tickets / maxPeak }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.04, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div><span className="w-8 text-right font-semibold text-gray-800 dark:text-gray-200">{item.tickets}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No ticket creation data for this period.</p>}
         </article>
       </section>
 
       <section className={panel}>
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">Daily ticket history</h2>
         <p className="mt-1 text-xs text-gray-500">Observed incoming tickets per day; no forecast values are mixed into this chart.</p>
-        {data.daily_history.length ? <div className="mt-5 flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700">{data.daily_history.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end"><div title={`${item.date}: ${item.created}`} className="w-full rounded-t-sm bg-brand-500/80" style={{ height: item.created ? `${Math.max(4, item.created / maxDaily * 100)}%` : "0%" }} /><span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date.slice(0, 10)}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No history available.</p>}
+        {data.daily_history.length ? <div className="mt-5 flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700">{data.daily_history.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end"><motion.div title={`${item.date}: ${item.created}`} className="w-full rounded-t-sm bg-brand-500/80" style={{ height: item.created ? `${Math.max(4, item.created / maxDaily * 100)}%` : "0%", transformOrigin: "bottom" }} initial={reduceMotion ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : 0.04, ease: [0.22, 1, 0.36, 1] }} /><span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date.slice(0, 10)}</span></div>)}</div> : <p className="py-12 text-center text-sm text-gray-500">No history available.</p>}
       </section>
 
       <section className={panel}>
@@ -140,7 +145,7 @@ export default function PerformanceIntelligencePage() {
         <p className="mt-1 text-xs text-gray-500">Teams and agents with at least two tickets that received a public first response.</p>
         {data.response_bottlenecks.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-gray-500"><tr><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Agent</th><th className="pb-3 pr-4 font-medium">Tickets</th><th className="pb-3 font-medium">Avg. first response</th></tr></thead><tbody>{data.response_bottlenecks.map((item) => <tr key={`${item.team_id}-${item.agent_id}`} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-4">{item.team_name ?? "Unassigned team"}</td><td className="py-3 pr-4">{item.agent_name ?? "Unassigned agent"}</td><td className="py-3 pr-4">{item.tickets_with_response}</td><td className="py-3 font-semibold">{minutes(item.average_first_response_minutes)}</td></tr>)}</tbody></table></div> : <p className="py-10 text-center text-sm text-gray-500">No response bottleneck groups meet the minimum sample size for this period.</p>}
       </section>
-      {insightsQuery.isPending && <p className="text-sm text-gray-500">Preparing AI performance insights…</p>}
+      {insightsQuery.isPending && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"><div className="mb-4 h-4 w-48 animate-pulse rounded bg-gray-200 dark:bg-gray-800" /><div className="space-y-3"><div className="h-3 w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" /><div className="h-3 w-5/6 animate-pulse rounded bg-gray-100 dark:bg-gray-800" /><div className="h-3 w-2/3 animate-pulse rounded bg-gray-100 dark:bg-gray-800" /></div></div>}
       {insightsQuery.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load AI insights: {(insightsQuery.error as Error).message}</p>}
       {insights && <>
         <section className={panel}>

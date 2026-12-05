@@ -252,12 +252,12 @@ export default function TicketDetailsPage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <section className={`${panelClass} flex min-h-[650px] flex-col`}>
-          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800"><div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Conversation</h2><p className="mt-1 text-xs text-gray-500">{ticket.messages.length} messages</p></div></div>
+        <section className={`${panelClass} flex min-h-[650px] flex-col transition-shadow duration-300 hover:shadow-md`}>
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800"><div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Conversation</h2><p className="mt-1 text-xs text-gray-500">{ticket.messages.length} messages</p></div><span className="text-xs text-gray-400">Oldest first</span></div>
           <div className="flex-1 space-y-4 p-4 sm:p-6">
             {ticket.messages.map((item) => {
               const isCustomer = item.sender_type === "customer";
-              return <div key={item.id} className={`flex ${isCustomer ? "justify-start" : "justify-end"}`}><article className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${item.is_internal ? "border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10" : isCustomer ? "bg-gray-100 dark:bg-gray-800" : "bg-brand-50 dark:bg-brand-500/10"}`}><div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.is_internal ? "Internal note" : isCustomer ? ticket.customer.full_name : item.sender_type === "system" ? "System" : "Support agent"}</span>{item.is_internal && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Private</span>}<time className="text-[10px] text-gray-400">{dateLabel(item.created_at)}</time></div><p className="whitespace-pre-wrap break-words text-sm leading-6 text-gray-700 dark:text-gray-200">{item.content}</p></article></div>;
+              return <div key={item.id} className={`flex transition-transform duration-200 hover:-translate-y-px ${isCustomer ? "justify-start" : "justify-end"}`}><article className={`max-w-[88%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${item.is_internal ? "border border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10" : isCustomer ? "bg-gray-100 dark:bg-gray-800" : "bg-brand-50 dark:bg-brand-500/10"}`}><div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.is_internal ? "Internal note" : isCustomer ? ticket.customer.full_name : item.sender_type === "system" ? "System" : "Support agent"}</span>{item.is_internal && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Private</span>}<time className="text-[10px] text-gray-400">{dateLabel(item.created_at)}</time></div><p className="whitespace-pre-wrap break-words text-sm leading-6 text-gray-700 dark:text-gray-200">{item.content}</p></article></div>;
             })}
             {!ticket.messages.length && <p className="py-12 text-center text-sm text-gray-500">No messages in this conversation yet.</p>}
           </div>
@@ -269,7 +269,7 @@ export default function TicketDetailsPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className={`${panelClass} p-5`}>
+          <section className={`${panelClass} p-5 transition-shadow duration-300 hover:shadow-md`}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Similar & Duplicate Tickets</h2>

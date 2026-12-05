@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createPortal } from "react-dom";
 
 interface ModalProps {
@@ -22,6 +22,7 @@ export default function Modal({
   maxWidth = "max-w-lg",
 }: ModalProps) {
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -57,9 +58,10 @@ export default function Modal({
                 type="button"
                 aria-label="Close modal"
                 className="fixed inset-0 cursor-default bg-gray-950/50 backdrop-blur-sm"
-                initial={{ opacity: 0 }}
+                initial={reduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.18 }}
                 onClick={onClose}
               />
 
@@ -68,10 +70,10 @@ export default function Modal({
                 aria-modal="true"
                 aria-labelledby="modal-title"
                 className={`relative z-10 my-auto flex max-h-[calc(100dvh-1.5rem)] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 sm:max-h-[calc(100dvh-3rem)]`}
-                initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 20, scale: 0.97 }}
-                transition={{ duration: 0.2 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: 10, scale: 0.99 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <div className="flex shrink-0 items-start justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-800 sm:px-6 sm:py-5">
                   <div>

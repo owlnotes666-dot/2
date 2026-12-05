@@ -1,6 +1,9 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import { ManagedTeam, teamManagementService } from "@/features/support/api/team-management.service";
@@ -14,6 +17,7 @@ function TeamStatus({ active }: { active: boolean }) {
 }
 
 export default function TeamManagementPage() {
+  const reduceMotion = useReducedMotion();
   const client = useQueryClient();
   const profile = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
   const isAdmin = profile.data?.role === "admin";
@@ -94,7 +98,7 @@ export default function TeamManagementPage() {
     if (selected) renameMutation.mutate(); else createMutation.mutate();
   }
 
-  if (profile.isPending) return <div className="animate-pulse p-8 text-sm text-gray-500">Loading workspace permissions…</div>;
+  if (profile.isPending) return <PageLoading title="Team Management" description="Loading workspace permissions and teams" variant="teams" />;
   if (profile.isError) return <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to verify permissions: {(profile.error as Error).message}</div>;
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
@@ -115,7 +119,7 @@ export default function TeamManagementPage() {
       ].map(([label, value]) => <article key={label} className={panel}><p className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{value}</p></article>)}
     </section>
 
-    {teamsQuery.isPending ? <div className="rounded-2xl bg-gray-100 p-10 text-center text-sm text-gray-500 dark:bg-gray-900">Loading teams…</div> : teamsQuery.isError ? <div role="alert" className={panel}><p className="font-semibold text-red-600">Could not load teams</p><p className="mt-1 text-sm text-gray-500">{(teamsQuery.error as Error).message}</p><button onClick={() => teamsQuery.refetch()} className={`${button} mt-3 border border-gray-200 dark:border-gray-700`}>Try again</button></div> : <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+    {teamsQuery.isPending ? <PageLoading title="Teams" variant="list" /> : teamsQuery.isError ? <div role="alert" className={panel}><p className="font-semibold text-red-600">Could not load teams</p><p className="mt-1 text-sm text-gray-500">{(teamsQuery.error as Error).message}</p><button onClick={() => teamsQuery.refetch()} className={`${button} mt-3 border border-gray-200 dark:border-gray-700`}>Try again</button></div> : <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-gray-900 dark:text-white">Teams</h2><p className="mt-1 text-xs text-gray-500">{visibleTeams.length} shown · {teams.length} total</p></div><label className="flex items-center gap-2 text-xs text-gray-500"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />Show inactive</label></div>
         <input aria-label="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search teams…" className={`${field} mt-4`} />
@@ -142,6 +146,6 @@ export default function TeamManagementPage() {
       </section>
     </div>}
 
-    {editorOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/55 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditorOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="team-editor-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-900"><h2 id="team-editor-title" className="text-lg font-semibold text-gray-900 dark:text-white">{selected ? "Rename team" : "Create team"}</h2><form onSubmit={submitTeam} className="mt-4 space-y-4"><label className="block text-sm font-medium text-gray-700 dark:text-gray-200">Team name<input autoFocus required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={`${field} mt-1.5`} placeholder="e.g. Technical Support" /></label><div className="flex justify-end gap-2"><button type="button" onClick={() => setEditorOpen(false)} className={`${button} border border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200`}>Cancel</button><button type="submit" disabled={!name.trim() || createMutation.isPending || renameMutation.isPending} className={`${button} bg-brand-600 text-white hover:bg-brand-700`}>{createMutation.isPending || renameMutation.isPending ? "Saving…" : "Save"}</button></div></form></section></div>}
+    <AnimatePresence>{editorOpen && <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/55 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditorOpen(false); }}><motion.section initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} role="dialog" aria-modal="true" aria-labelledby="team-editor-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-900"><h2 id="team-editor-title" className="text-lg font-semibold text-gray-900 dark:text-white">{selected ? "Rename team" : "Create team"}</h2><form onSubmit={submitTeam} className="mt-4 space-y-4"><label className="block text-sm font-medium text-gray-700 dark:text-gray-200">Team name<input autoFocus required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={`${field} mt-1.5`} placeholder="e.g. Technical Support" /></label><div className="flex justify-end gap-2"><button type="button" onClick={() => setEditorOpen(false)} className={`${button} border border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200`}>Cancel</button><button type="submit" disabled={!name.trim() || createMutation.isPending || renameMutation.isPending} className={`${button} bg-brand-600 text-white hover:bg-brand-700`}>{createMutation.isPending || renameMutation.isPending ? "Saving…" : "Save"}</button></div></form></motion.section></motion.div>}</AnimatePresence>
   </main>;
 }

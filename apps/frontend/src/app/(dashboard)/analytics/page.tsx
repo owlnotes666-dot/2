@@ -1,9 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { analyticsService, SupportAnalyticsQuery, SupportAnalyticsResponse } from "@/features/support/api/analytics.service";
 import { inboxService } from "@/features/support/api/inbox.service";
+import MotionReveal from "@/shared/components/motion/MotionReveal";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -43,20 +47,21 @@ function formatPercent(value: number | null) {
   return value === null ? "—" : `${value.toFixed(1)}%`;
 }
 function MetricCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+  return <MotionReveal className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
     <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
     <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{value}</p>
     {detail && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{detail}</p>}
-  </article>;
+  </MotionReveal>;
 }
 function DailyChart({ items }: { items: SupportAnalyticsResponse["daily"] }) {
+  const reduceMotion = useReducedMotion();
   const max = Math.max(1, ...items.map((item) => item.created));
   const step = Math.max(1, Math.ceil(items.length / 8));
   return <div className="mt-5">
     {items.length ? <>
       <div className="flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700 sm:gap-2">
         {items.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end justify-center">
-          <div title={`${item.date}: ${item.created} created`} className="w-full max-w-8 rounded-t-md bg-brand-500/80 transition-colors group-hover:bg-brand-600" style={{ height: `${Math.max(item.created ? 5 : 0, (item.created / max) * 100)}%` }} />
+          <motion.div title={`${item.date}: ${item.created} created`} className="w-full max-w-8 rounded-t-md bg-brand-500/80 transition-colors group-hover:bg-brand-600" style={{ height: `${Math.max(item.created ? 5 : 0, (item.created / max) * 100)}%`, transformOrigin: "bottom" }} initial={reduceMotion ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : Math.min(0.35, items.indexOf(item) * 0.012), ease: [0.22, 1, 0.36, 1] }} />
           <span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date}</span>
         </div>)}
       </div>
@@ -82,6 +87,7 @@ function downloadCsv(data: SupportAnalyticsResponse) {
 }
 
 export default function AnalyticsDashboardPage() {
+  const reduceMotion = useReducedMotion();
   const now = new Date();
   const [endDate, setEndDate] = useState(() => dateInputValue(now));
   const [startDate, setStartDate] = useState(() => dateInputValue(new Date(now.getTime() - 29 * 86400_000)));
@@ -160,7 +166,7 @@ export default function AnalyticsDashboardPage() {
       {!validRange && <p role="alert" className="mt-3 text-xs text-red-600">The start date must be on or before the end date.</p>}
     </section>
 
-    {overviewQuery.isPending && <p className="text-sm text-gray-500">Loading analytics…</p>}
+    {overviewQuery.isPending && <PageLoading title="Support Analytics" description="Loading support metrics and trends" variant="analytics" />}
     {overviewQuery.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load analytics: {(overviewQuery.error as Error).message}</p>}
     {data && <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -186,7 +192,7 @@ export default function AnalyticsDashboardPage() {
           ].map(([label, value, tone]) => {
             const count = Number(value);
             const percent = data.tickets.created ? Math.min(100, count / data.tickets.created * 100) : 0;
-            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-gray-600 dark:text-gray-300">{label}</span><span className="font-semibold text-gray-900 dark:text-white">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} /></div></div>;
+            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-gray-600 dark:text-gray-300">{label}</span><span className="font-semibold text-gray-900 dark:text-white">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className={`h-full rounded-full ${tone}`} initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: percent / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div></div>;
           })}
           <p className="mt-5 text-[11px] leading-5 text-gray-400">Status counts reflect the latest state of tickets created during the selected date range.</p>
         </article>

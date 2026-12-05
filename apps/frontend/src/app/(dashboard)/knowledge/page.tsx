@@ -1,8 +1,11 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import {
   knowledgeService,
   KnowledgeArticle,
@@ -39,6 +42,7 @@ function BookIcon() {
 }
 
 export default function KnowledgeBasePage() {
+  const reduceMotion = useReducedMotion();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<KnowledgeArticleStatus | "">("");
   const [category, setCategory] = useState("");
@@ -149,7 +153,7 @@ export default function KnowledgeBasePage() {
   }
 
   if (profileQuery.isPending) {
-    return <div className="mx-auto max-w-7xl animate-pulse space-y-4"><div className="h-8 w-56 rounded-lg bg-gray-200 dark:bg-gray-800" /><div className="h-40 rounded-2xl bg-gray-100 dark:bg-gray-900" /></div>;
+    return <PageLoading title="Knowledge Base" description="Loading workspace permissions and articles" variant="knowledge" />;
   }
 
   if (profileQuery.isError) {
@@ -223,7 +227,7 @@ export default function KnowledgeBasePage() {
         </div>
 
         {articlesQuery.isPending ? (
-          <div className="space-y-3 p-5">{Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />)}</div>
+          <PageLoading title="Knowledge articles" variant="list" />
         ) : articlesQuery.isError ? (
           <div className="p-10 text-center"><p className="font-semibold text-red-600">Could not load articles</p><p className="mt-1 text-sm text-gray-500">{(articlesQuery.error as Error).message}</p><button onClick={() => articlesQuery.refetch()} className="mt-4 rounded-xl border border-gray-200 px-4 py-2 text-sm dark:border-gray-700">Try again</button></div>
         ) : articlesQuery.data?.items.length ? (
@@ -262,9 +266,9 @@ export default function KnowledgeBasePage() {
         </div>
       </section>
 
-      {editorOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gray-950/55 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saveMutation.isPending) setEditorOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="article-editor-title" className="my-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900 sm:p-7">
+      <AnimatePresence>{editorOpen && (
+        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gray-950/55 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saveMutation.isPending) setEditorOpen(false); }}>
+          <motion.section role="dialog" aria-modal="true" aria-labelledby="article-editor-title" initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="my-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div><h2 id="article-editor-title" className="text-lg font-semibold text-gray-900 dark:text-white">{editingArticle ? "Edit article" : "Create article"}</h2><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Articles are saved as drafts. Publish when the content is ready.</p></div>
               <button type="button" aria-label="Close editor" disabled={saveMutation.isPending} onClick={() => setEditorOpen(false)} className="rounded-lg px-2 py-1 text-xl text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">×</button>
@@ -279,9 +283,9 @@ export default function KnowledgeBasePage() {
                 <button type="submit" disabled={saveMutation.isPending || !title.trim() || !content.trim()} className={`${buttonClass} bg-brand-600 text-white hover:bg-brand-700`}>{saveMutation.isPending ? "Saving…" : editingArticle ? "Save changes" : "Save draft"}</button>
               </div>
             </form>
-          </section>
-        </div>
-      )}
+          </motion.section>
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 }
