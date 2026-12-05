@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import {
   knowledgeService,
   KnowledgeArticle,
@@ -151,7 +153,7 @@ export default function KnowledgeBasePage() {
   }
 
   if (profileQuery.isPending) {
-    return <div className="mx-auto max-w-7xl animate-pulse space-y-4"><div className="h-8 w-56 rounded-lg bg-gray-200 dark:bg-gray-800" /><div className="h-40 rounded-2xl bg-gray-100 dark:bg-gray-900" /></div>;
+    return <PageLoading title="Knowledge Base" description="Loading workspace permissions and articles" variant="knowledge" />;
   }
 
   if (profileQuery.isError) {
@@ -225,7 +227,7 @@ export default function KnowledgeBasePage() {
         </div>
 
         {articlesQuery.isPending ? (
-          <div className="space-y-3 p-5">{Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />)}</div>
+          <PageLoading title="Knowledge articles" variant="list" />
         ) : articlesQuery.isError ? (
           <div className="p-10 text-center"><p className="font-semibold text-red-600">Could not load articles</p><p className="mt-1 text-sm text-gray-500">{(articlesQuery.error as Error).message}</p><button onClick={() => articlesQuery.refetch()} className="mt-4 rounded-xl border border-gray-200 px-4 py-2 text-sm dark:border-gray-700">Try again</button></div>
         ) : articlesQuery.data?.items.length ? (
