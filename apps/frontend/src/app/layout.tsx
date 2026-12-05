@@ -24,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`font-sans dark ${vazirmatn.variable}`}>
-      <body className="dark:bg-gray-900">
+      <body className="bg-background text-foreground antialiased">
         <ThemeProvider>
           <SidebarProvider>
             <QueryProvider>{children}</QueryProvider>
