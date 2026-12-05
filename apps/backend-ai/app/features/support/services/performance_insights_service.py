@@ -177,22 +177,13 @@ async def get_support_performance_insights(
                     model = response.model
                 else:
                     logger.warning("AI provider returned an incomplete performance summary; using deterministic fallback.")
-                    summary = (
-                        f"Observed {evidence['tickets_observed']} tickets in the selected period. "
-                        f"{len(topics)} ticket categories showed activity, including "
-                        f"{sum(1 for item in topics if item.signal in ('new', 'growing', 'spiking'))} "
-                        "new or growing categories. "
-                        f"{len(capacity)} teams have workload indicators available, and "
-                        f"{len(anomalies)} volume anomalies were detected. "
-                        "These are descriptive signals based on a limited operational sample; "
-                        "review the category and team details before making staffing decisions."
+                    summary = _build_deterministic_summary(
+                        evidence["tickets_observed"], topics, capacity, anomalies
                     )
             except (ProviderConfigurationError, ProviderError):
                 logger.warning("AI provider unavailable for performance insight summary.", exc_info=True)
-                summary = (
-                    f"Observed {evidence['tickets_observed']} tickets in the selected period. "
-                    "Category changes and team workload indicators below are calculated from support data; "
-                    "the AI narrative is temporarily unavailable."
+                summary = _build_deterministic_summary(
+                    evidence["tickets_observed"], topics, capacity, anomalies
                 )
         return SupportPerformanceInsightsResponse(
             executive_summary=summary,
