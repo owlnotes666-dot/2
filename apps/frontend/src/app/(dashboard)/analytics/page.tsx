@@ -6,6 +6,8 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { analyticsService, SupportAnalyticsQuery, SupportAnalyticsResponse } from "@/features/support/api/analytics.service";
 import { inboxService } from "@/features/support/api/inbox.service";
 import MotionReveal from "@/shared/components/motion/MotionReveal";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -164,7 +166,7 @@ export default function AnalyticsDashboardPage() {
       {!validRange && <p role="alert" className="mt-3 text-xs text-red-600">The start date must be on or before the end date.</p>}
     </section>
 
-    {overviewQuery.isPending && <p className="text-sm text-gray-500">Loading analytics…</p>}
+    {overviewQuery.isPending && <PageLoading title="Support Analytics" description="Loading support metrics and trends" variant="analytics" />}
     {overviewQuery.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load analytics: {(overviewQuery.error as Error).message}</p>}
     {data && <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
