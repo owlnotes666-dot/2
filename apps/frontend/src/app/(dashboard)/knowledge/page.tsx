@@ -40,6 +40,7 @@ function BookIcon() {
 }
 
 export default function KnowledgeBasePage() {
+  const reduceMotion = useReducedMotion();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<KnowledgeArticleStatus | "">("");
   const [category, setCategory] = useState("");
@@ -263,7 +264,7 @@ export default function KnowledgeBasePage() {
         </div>
       </section>
 
-      {<AnimatePresence>{editorOpen && (
+      <AnimatePresence>{editorOpen && (
         <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gray-950/55 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saveMutation.isPending) setEditorOpen(false); }}>
           <motion.section role="dialog" aria-modal="true" aria-labelledby="article-editor-title" initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} className="my-auto w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900 sm:p-7">
             <div className="flex items-start justify-between gap-4">
@@ -282,7 +283,7 @@ export default function KnowledgeBasePage() {
             </form>
           </motion.section>
         </motion.div>
-      )}
+      )}</AnimatePresence>
     </div>
   );
 }
