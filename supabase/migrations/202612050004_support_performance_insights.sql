@@ -54,7 +54,10 @@ BEGIN
                round(tm.open_tickets::numeric / greatest(tm.active_agents,1),2) AS open_tickets_per_agent
         FROM (
             SELECT teams.id AS team_id,teams.name AS team_name,
-                   count(DISTINCT members.profile_id) FILTER (WHERE profiles.is_active=true)::integer AS active_agents,
+                   count(DISTINCT members.profile_id) FILTER (
+                       WHERE profiles.is_active=true
+                         AND (p_agent_id IS NULL OR members.profile_id=p_agent_id)
+                   )::integer AS active_agents,
                    count(DISTINCT tickets.id) FILTER (
                        WHERE tickets.status::text NOT IN ('resolved','closed')
                    )::integer AS open_tickets
