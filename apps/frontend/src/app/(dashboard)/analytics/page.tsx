@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { analyticsService, SupportAnalyticsQuery, SupportAnalyticsResponse } from "@/features/support/api/analytics.service";
 import { inboxService } from "@/features/support/api/inbox.service";
@@ -51,13 +52,14 @@ function MetricCard({ label, value, detail }: { label: string; value: string | n
   </MotionReveal>;
 }
 function DailyChart({ items }: { items: SupportAnalyticsResponse["daily"] }) {
+  const reduceMotion = useReducedMotion();
   const max = Math.max(1, ...items.map((item) => item.created));
   const step = Math.max(1, Math.ceil(items.length / 8));
   return <div className="mt-5">
     {items.length ? <>
       <div className="flex h-48 items-end gap-1 border-b border-l border-gray-200 px-2 dark:border-gray-700 sm:gap-2">
         {items.map((item) => <div key={item.date} className="group relative flex h-full min-w-0 flex-1 items-end justify-center">
-          <div title={`${item.date}: ${item.created} created`} className="w-full max-w-8 rounded-t-md bg-brand-500/80 transition-colors group-hover:bg-brand-600" style={{ height: `${Math.max(item.created ? 5 : 0, (item.created / max) * 100)}%` }} />
+          <motion.div title={`${item.date}: ${item.created} created`} className="w-full max-w-8 rounded-t-md bg-brand-500/80 transition-colors group-hover:bg-brand-600" style={{ height: `${Math.max(item.created ? 5 : 0, (item.created / max) * 100)}%`, transformOrigin: "bottom" }} initial={reduceMotion ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : Math.min(0.35, items.indexOf(item) * 0.012), ease: [0.22, 1, 0.36, 1] }} />
           <span className="pointer-events-none absolute -top-7 hidden whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-[10px] text-white group-hover:block">{item.created} · {item.date}</span>
         </div>)}
       </div>
@@ -83,6 +85,7 @@ function downloadCsv(data: SupportAnalyticsResponse) {
 }
 
 export default function AnalyticsDashboardPage() {
+  const reduceMotion = useReducedMotion();
   const now = new Date();
   const [endDate, setEndDate] = useState(() => dateInputValue(now));
   const [startDate, setStartDate] = useState(() => dateInputValue(new Date(now.getTime() - 29 * 86400_000)));
@@ -187,7 +190,7 @@ export default function AnalyticsDashboardPage() {
           ].map(([label, value, tone]) => {
             const count = Number(value);
             const percent = data.tickets.created ? Math.min(100, count / data.tickets.created * 100) : 0;
-            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-gray-600 dark:text-gray-300">{label}</span><span className="font-semibold text-gray-900 dark:text-white">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} /></div></div>;
+            return <div key={String(label)} className="mt-5"><div className="mb-2 flex justify-between text-xs"><span className="text-gray-600 dark:text-gray-300">{label}</span><span className="font-semibold text-gray-900 dark:text-white">{count}</span></div><div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"><motion.div className={`h-full rounded-full ${tone}`} initial={reduceMotion ? false : { scaleX: 0 }} whileInView={{ scaleX: percent / 100 }} viewport={{ once: true }} transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", transformOrigin: "left" }} /></div></div>;
           })}
           <p className="mt-5 text-[11px] leading-5 text-gray-400">Status counts reflect the latest state of tickets created during the selected date range.</p>
         </article>
