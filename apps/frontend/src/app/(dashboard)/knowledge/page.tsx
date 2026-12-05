@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import {
@@ -279,8 +280,8 @@ export default function KnowledgeBasePage() {
                 <button type="submit" disabled={saveMutation.isPending || !title.trim() || !content.trim()} className={`${buttonClass} bg-brand-600 text-white hover:bg-brand-700`}>{saveMutation.isPending ? "Saving…" : editingArticle ? "Save changes" : "Save draft"}</button>
               </div>
             </form>
-          </section>
-        </div>
+          </motion.section>
+        </motion.div>
       )}
     </div>
   );
