@@ -20,6 +20,12 @@ from app.features.notifications.service import (
     mark_notification_read,
 )
 
+from app.features.support.schemas.analytics import (
+    SupportAnalyticsQuery,
+    SupportAnalyticsResponse,
+)
+from app.features.support.services.analytics_service import get_support_analytics
+
 from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
     BusinessCalendarUpsertRequest,
@@ -665,6 +671,17 @@ async def post_ticket_smart_replies(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return await generate_smart_reply_suggestions(current_user, ticket_id)
+
+
+@router.get(
+    "/analytics/overview",
+    response_model=SupportAnalyticsResponse,
+)
+def get_support_analytics_overview(
+    query: Annotated[SupportAnalyticsQuery, Depends()],
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return get_support_analytics(current_user, query)
 
 
 @router.get("/sla/dashboard")
