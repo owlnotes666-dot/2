@@ -5,7 +5,6 @@ import "./globals.css";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import QueryProvider from "@/shared/providers/query-provider";
-import PageTransition from "@/shared/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: { default: "Support Center", template: "%s | Support Center" },
@@ -28,9 +27,7 @@ export default function RootLayout({
       <body className="dark:bg-gray-900">
         <ThemeProvider>
           <SidebarProvider>
-            <QueryProvider>
-              <PageTransition>{children}</PageTransition>
-            </QueryProvider>
+            <QueryProvider>{children}</QueryProvider>
           </SidebarProvider>
         </ThemeProvider>
       </body>
