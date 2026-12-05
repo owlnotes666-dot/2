@@ -69,13 +69,13 @@ export default function Modal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="modal-title"
-                className={`relative z-10 my-auto flex max-h-[calc(100dvh-1.5rem)] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 sm:max-h-[calc(100dvh-3rem)]`}
+                className={`relative z-10 my-auto flex max-h-[calc(100dvh-1.5rem)] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl dark:border-border dark:bg-card sm:max-h-[calc(100dvh-3rem)]`}
                 initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={reduceMotion ? undefined : { opacity: 0, y: 10, scale: 0.99 }}
                 transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="flex shrink-0 items-start justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-800 sm:px-6 sm:py-5">
+                <div className="flex shrink-0 items-start justify-between border-b border-border px-4 py-4 dark:border-border sm:px-6 sm:py-5">
                   <div>
                     <h2
                       id="modal-title"
@@ -95,7 +95,7 @@ export default function Modal({
                     type="button"
                     onClick={onClose}
                     aria-label="Close"
-                    className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                    className="rounded-lg p-2 text-gray-400 transition hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent dark:hover:text-accent-foreground"
                   >
                     <svg
                       className="h-5 w-5"
