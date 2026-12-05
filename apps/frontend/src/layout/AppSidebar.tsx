@@ -10,7 +10,7 @@ const navigation = [
   { label: "Dashboard", href: "/", icon: "grid", available: true },
   { label: "Inbox", href: "/inbox", icon: "inbox", available: true },
   { label: "Knowledge Base", href: "/knowledge", icon: "book", available: true },
-  { label: "Team Management", href: "/teams", icon: "users", available: false },
+  { label: "Team Management", href: "/teams", icon: "users", available: true },
   { label: "SLA Settings", href: "/sla", icon: "settings", available: true },
   { label: "Analytics", href: "/analytics", icon: "grid", available: true },
   { label: "Performance Intelligence", href: "/performance-intelligence", icon: "grid", available: true },
