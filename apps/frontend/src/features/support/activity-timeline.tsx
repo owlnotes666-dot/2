@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { TicketActivityEvent } from "@/features/support/api/inbox.service";
 
 const eventTitles: Record<string, string> = {
@@ -45,6 +46,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { dateSt
 
 export function ActivityTimeline({ events }: { events: TicketActivityEvent[] }) {
   const [open, setOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const reduceMotion = useReducedMotion();
   return (
     <>
