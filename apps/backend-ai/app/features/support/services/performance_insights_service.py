@@ -50,6 +50,9 @@ def _build_topics(rows: list[dict]) -> list[EmergingTopicInsight]:
         elif change is not None and change >= 20:
             signal = "growing"
             explanation = f"Ticket volume increased by {change}% versus the previous comparable period."
+        elif change is not None and change <= -20:
+            signal = "declining"
+            explanation = f"Ticket volume decreased by {abs(change)}% versus the previous comparable period."
         else:
             signal = "stable"
             explanation = "No material increase was detected against the previous comparable period."
