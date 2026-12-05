@@ -79,14 +79,15 @@ def get_support_dashboard_overview(
                     timezone=query.timezone,
                 ),
             )
-            ticket_metrics = analytics.tickets
             response_metrics = analytics.response
             metrics = {
-                "active_tickets": ticket_metrics.get("open_current", 0)
-                    + ticket_metrics.get("pending_current", 0)
-                    + ticket_metrics.get("in_progress_current", 0),
-                "created_in_period": ticket_metrics.get("created", 0),
-                "resolved_in_period": ticket_metrics.get("resolved", 0),
+                "active_tickets": _count_tickets(client, active_only=True),
+                "created_in_period": _count_tickets(
+                    client,
+                    created_after=query.start_at.isoformat(),
+                    created_before=query.end_at.isoformat(),
+                ),
+                "resolved_in_period": _count_resolved_events(client, query),
                 "average_first_response_minutes": response_metrics.get("average_first_response_minutes"),
                 "average_resolution_minutes": response_metrics.get("average_resolution_minutes"),
             }
