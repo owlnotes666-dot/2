@@ -61,9 +61,13 @@ from app.features.support.schemas.auth import (
 )
 
 from app.features.support.schemas.team import (
+    TeamActiveUpdateRequest,
+    TeamCreateRequest,
     TeamListResponse,
     TeamMemberCreateRequest,
     TeamResponse,
+    TeamUpdateRequest,
+    TeamAgentListResponse,
 )
 
 from app.features.support.schemas.knowledge import (
@@ -135,9 +139,13 @@ from app.features.support.schemas.ticket import (
 
 from app.features.support.services.team_service import (
     add_support_team_member,
+    create_support_team,
     get_support_team,
+    list_support_team_agents,
     list_support_teams,
     remove_support_team_member,
+    set_support_team_active,
+    update_support_team,
 )
 
 from app.features.support.services.ticket_service import (
@@ -181,6 +189,52 @@ def get_support_teams(
     current_user: SupportUser = Depends(get_current_support_user),
 ):
     return list_support_teams(current_user)
+
+
+@router.get(
+    "/teams/agents/available",
+    response_model=TeamAgentListResponse,
+)
+def get_available_support_team_agents(
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return list_support_team_agents(current_user)
+
+
+@router.post(
+    "/teams",
+    response_model=TeamResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def post_support_team(
+    payload: TeamCreateRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return create_support_team(current_user, payload.name)
+
+
+@router.patch(
+    "/teams/{team_id}",
+    response_model=TeamResponse,
+)
+def patch_support_team(
+    team_id: UUID,
+    payload: TeamUpdateRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return update_support_team(current_user, team_id, payload.name)
+
+
+@router.patch(
+    "/teams/{team_id}/status",
+    response_model=TeamResponse,
+)
+def patch_support_team_status(
+    team_id: UUID,
+    payload: TeamActiveUpdateRequest,
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return set_support_team_active(current_user, team_id, payload.is_active)
 
 
 @router.get(
