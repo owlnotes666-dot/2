@@ -119,6 +119,59 @@ def _build_anomalies(daily_history: list[dict]) -> list[PerformanceAnomaly]:
     return []
 
 
+
+def _build_deterministic_summary(
+    tickets_observed: int,
+    topics: list[EmergingTopicInsight],
+    capacity: list[TeamCapacityRecommendation],
+    anomalies: list[PerformanceAnomaly],
+) -> str:
+    """Build a factual management summary without depending on an AI provider."""
+    growing_topics = [
+        item for item in topics if item.signal in ("new", "growing", "spiking")
+    ]
+    declining_topics = [item for item in topics if item.signal == "declining"]
+
+    parts = [f"Observed {tickets_observed} tickets in the selected period."]
+    if growing_topics:
+        names = ", ".join(item.category_name for item in growing_topics[:3])
+        parts.append(
+            f"{len(growing_topics)} categories showed new or growing activity: {names}."
+        )
+    elif topics:
+        parts.append("No material growth was detected in the tracked ticket categories.")
+    else:
+        parts.append("There is not enough category activity to identify an emerging topic.")
+
+    if declining_topics:
+        parts.append(f"{len(declining_topics)} categories showed declining ticket volume.")
+
+    if capacity:
+        team_details = "; ".join(
+            f"{item.team_name}: {item.open_tickets} open tickets across "
+            f"{item.active_agents} active agents ({item.load_level})"
+            for item in capacity[:5]
+        )
+        parts.append(f"Current team workload indicators: {team_details}.")
+    else:
+        parts.append("Team capacity could not be assessed from the available membership data.")
+
+    if anomalies:
+        parts.append(
+            f"{len(anomalies)} ticket-volume anomaly signal(s) were detected; "
+            "review the alert details."
+        )
+    else:
+        parts.append("No ticket-volume anomaly was detected by the current 7-day comparison.")
+
+    parts.append(
+        "These indicators describe the available sample. Open tickets per active agent "
+        "are only a workload proxy, not a measure of scheduled availability or skills. "
+        "Review the underlying data before making staffing or routing decisions."
+    )
+    return " ".join(parts)
+
+
 async def get_support_performance_insights(
     user: SupportUser,
     query: SupportPerformanceIntelligenceQuery,
