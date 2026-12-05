@@ -20,7 +20,9 @@ from app.features.notifications.service import (
     mark_notification_read,
 )
 
-from app.features.support.schemas.dashboard import DashboardOverviewResponse\nfrom app.features.support.services.dashboard_service import get_support_dashboard_overview\n\nfrom app.features.support.schemas.analytics import (
+from app.features.support.schemas.dashboard import DashboardOverviewResponse
+from app.features.support.services.dashboard_service import get_support_dashboard_overview
+\nfrom app.features.support.schemas.analytics import (
     SupportAnalyticsQuery,
     SupportAnalyticsResponse,
 )
@@ -163,6 +165,13 @@ router = APIRouter(
     prefix="/support",
     tags=["Support"],
 )
+
+
+@router.get("/dashboard/overview", response_model=DashboardOverviewResponse)
+def get_support_dashboard(
+    current_user: SupportUser = Depends(get_current_support_user),
+):
+    return get_support_dashboard_overview(current_user)
 
 
 @router.get(
