@@ -7,6 +7,7 @@ import { inboxService } from "@/features/support/api/inbox.service";
 import { dashboardService } from "@/features/support/api/dashboard.service";
 import type { DashboardActivity, DashboardOverview } from "@/features/support/api/dashboard.service";
 import { performanceIntelligenceService } from "@/features/support/api/performance-intelligence.service";
+import MotionReveal from "@/shared/components/motion/MotionReveal";
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -43,12 +44,12 @@ function formatPercent(value: number | null | undefined) {
 function MetricCard({ label, value, detail, href, tone = "default" }: {
   label: string; value: string | number; detail?: string; href?: string; tone?: "default" | "warning" | "danger";
 }) {
-  const body = <div className={"rounded-2xl border p-5 shadow-sm " + (tone === "danger" ? "border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10" : tone === "warning" ? "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900")}>
+  const body = <MotionReveal className={"rounded-2xl border p-5 shadow-sm transition-shadow duration-300 hover:shadow-md " + (tone === "danger" ? "border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10" : tone === "warning" ? "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900")}>
     <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
     <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{value}</p>
     {detail && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{detail}</p>}
-  </div>;
-  return href ? <Link href={href} className="block transition hover:-translate-y-0.5">{body}</Link> : body;
+  </MotionReveal>;
+  return href ? <Link href={href} className="block transition-transform duration-300 hover:-translate-y-0.5">{body}</Link> : body;
 }
 function TicketChart({ data }: { data: DashboardOverview["daily"] }) {
   const max = Math.max(1, ...data.map((item) => item.created));
