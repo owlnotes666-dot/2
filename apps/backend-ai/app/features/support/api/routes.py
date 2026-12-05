@@ -25,6 +25,13 @@ from app.features.support.schemas.analytics import (
     SupportAnalyticsResponse,
 )
 from app.features.support.services.analytics_service import get_support_analytics
+from app.features.support.schemas.performance_intelligence import (
+    SupportPerformanceIntelligenceQuery,
+    SupportPerformanceIntelligenceResponse,
+)
+from app.features.support.services.performance_intelligence_service import (
+    get_support_performance_intelligence,
+)
 
 from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
@@ -682,6 +689,17 @@ def get_support_analytics_overview(
     current_user: SupportUser = Depends(get_current_support_admin),
 ):
     return get_support_analytics(current_user, query)
+
+
+@router.get(
+    "/analytics/performance-intelligence",
+    response_model=SupportPerformanceIntelligenceResponse,
+)
+def get_support_performance_intelligence_overview(
+    query: Annotated[SupportPerformanceIntelligenceQuery, Depends()],
+    current_user: SupportUser = Depends(get_current_support_admin),
+):
+    return get_support_performance_intelligence(current_user, query)
 
 
 @router.get("/sla/dashboard")
