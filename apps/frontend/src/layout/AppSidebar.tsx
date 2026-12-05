@@ -12,6 +12,7 @@ const navigation = [
   { label: "Knowledge Base", href: "/knowledge", icon: "book", available: true },
   { label: "Team Management", href: "/teams", icon: "users", available: false },
   { label: "SLA Settings", href: "/sla", icon: "settings", available: true },
+  { label: "Analytics", href: "/analytics", icon: "grid", available: true },
 ] as const;
 
 function NavigationIcon({ name }: { name: string }) {
@@ -28,7 +29,7 @@ export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
   const expanded = isExpanded || isHovered || isMobileOpen;
   const profileQuery = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
-  const visibleNavigation = navigation.filter((item) => (item.href !== "/knowledge" || profileQuery.data?.role === "admin") && (item.href !== "/sla" || profileQuery.data?.role === "admin"));
+  const visibleNavigation = navigation.filter((item) => (item.href !== "/knowledge" || profileQuery.data?.role === "admin") && (item.href !== "/sla" || profileQuery.data?.role === "admin") && (item.href !== "/analytics" || profileQuery.data?.role === "admin"));
 
   return (
     <aside
