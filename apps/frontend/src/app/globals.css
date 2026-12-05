@@ -1024,3 +1024,62 @@ span.flatpickr-weekday,
 .ai-assistant-font {
   font-family: var(--font-vazirmatn), sans-serif;
 }
+
+/* Shared motion polish: subtle section reveals and tactile controls. */
+@keyframes support-content-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-transition-content > * > :where(header, section, article, [data-motion-item]) {
+    animation: support-content-reveal 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .page-transition-content > * > :where(header, section, article, [data-motion-item]):nth-child(2) {
+    animation-delay: 55ms;
+  }
+
+  .page-transition-content > * > :where(header, section, article, [data-motion-item]):nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .page-transition-content > * > :where(header, section, article, [data-motion-item]):nth-child(4) {
+    animation-delay: 145ms;
+  }
+
+  .page-transition-content button,
+  .page-transition-content [role="button"] {
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+
+  .page-transition-content button:not(:disabled):active,
+  .page-transition-content [role="button"]:active {
+    transform: scale(0.98);
+  }
+
+  .page-transition-content :where(.shadow-sm, .shadow-md):hover {
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+
+  .page-transition-content :where(.shadow-sm, .shadow-md):hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-content *,
+  .page-transition-content *::before,
+  .page-transition-content *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
