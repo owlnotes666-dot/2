@@ -105,7 +105,7 @@ export default function PerformanceIntelligencePage() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Metric label="Tickets observed" value={data.data_quality.tickets_observed} note="Tickets in the selected cohort and date range." />
         <Metric label="Active days" value={data.data_quality.days_with_ticket_activity} note="Days with at least one ticket in the recent 28-day forecast window." />
-        <Metric label="Forecast status" value={data.forecast.forecast_ready ? "Available" : "Insufficient data"} note={data.data_quality.forecast_note} />
+        <Metric label="Forecast status" value={data.data_quality.forecast_ready ? "Available" : "Insufficient data"} note={data.data_quality.forecast_note} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
