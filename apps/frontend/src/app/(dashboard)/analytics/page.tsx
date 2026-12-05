@@ -112,7 +112,7 @@ export default function AnalyticsDashboardPage() {
     enabled: validRange,
     staleTime: 60_000,
   });
-  const durationDays = Math.max(1, Math.round((new Date(toEndExclusive(endDate)).getTime() - new Date(toStart(startDate)).getTime()) / 86400_000));
+  const durationDays = Math.max(1, Math.round((new Date(toEndExclusive(endDate, timezone)).getTime() - new Date(toStart(startDate, timezone)).getTime()) / 86400_000));
   const previousQuery = useMemo<SupportAnalyticsQuery>(() => ({
     ...query,
     start_at: toStart(shiftDate(startDate, -durationDays), timezone),
