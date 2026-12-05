@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import { ManagedTeam, teamManagementService } from "@/features/support/api/team-management.service";
