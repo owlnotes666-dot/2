@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { analyticsService, SupportAnalyticsQuery, SupportAnalyticsResponse } from "@/features/support/api/analytics.service";
 import { inboxService } from "@/features/support/api/inbox.service";
+import MotionReveal from "@/shared/components/motion/MotionReveal";
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -43,11 +44,11 @@ function formatPercent(value: number | null) {
   return value === null ? "—" : `${value.toFixed(1)}%`;
 }
 function MetricCard({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+  return <MotionReveal className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
     <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
     <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{value}</p>
     {detail && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{detail}</p>}
-  </article>;
+  </MotionReveal>;
 }
 function DailyChart({ items }: { items: SupportAnalyticsResponse["daily"] }) {
   const max = Math.max(1, ...items.map((item) => item.created));
