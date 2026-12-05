@@ -154,28 +154,30 @@ def get_support_dashboard_overview(
                 "id"
             ).eq("assigned_agent_id", agent_id).not_.in_(
                 "status", ["resolved", "closed"]
-            ).limit(1000).execute().data or []
+            ).limit(200).execute().data or []
             active_ids = [UUID(row["id"]) for row in assigned_active]
             summaries = []
             for offset in range(0, len(active_ids), 50):
                 summaries.extend(get_inbox_sla_summaries(
                     user, active_ids[offset:offset + 50]
                 ))
-            breached = sum(
-                1 for item in summaries
+            breached_ids = {
+                item.ticket_id for item in summaries
                 if item.first_response_status == "breached"
                 or item.resolution_status == "breached"
-            )
-            at_risk = sum(
-                1 for item in summaries
+            }
+            at_risk_ids = {
+                item.ticket_id for item in summaries
                 if item.first_response_status == "at_risk"
                 or item.resolution_status == "at_risk"
-            )
+            }
+            breached = len(breached_ids)
+            at_risk = len(at_risk_ids)
             sla = {
                 "breached_tickets": breached,
                 "at_risk_tickets": at_risk,
                 "sample_size": len(summaries),
-                "truncated": len(assigned_active) == 1000,
+                "truncated": len(assigned_active) == 200,
             }
 
         return DashboardOverviewResponse(
