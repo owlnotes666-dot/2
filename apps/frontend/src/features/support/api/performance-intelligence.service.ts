@@ -77,7 +77,7 @@ export interface PerformanceInsightsResponse {
     current_tickets: number;
     previous_tickets: number;
     change_percent: number | null;
-    signal: "new" | "growing" | "spiking" | "stable";
+    signal: "new" | "growing" | "spiking" | "stable" | "declining";
     explanation: string;
   }[];
   anomalies: {
