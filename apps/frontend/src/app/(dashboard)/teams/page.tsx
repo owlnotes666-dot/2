@@ -2,6 +2,8 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import { ManagedTeam, teamManagementService } from "@/features/support/api/team-management.service";
@@ -96,7 +98,7 @@ export default function TeamManagementPage() {
     if (selected) renameMutation.mutate(); else createMutation.mutate();
   }
 
-  if (profile.isPending) return <div className="animate-pulse p-8 text-sm text-gray-500">Loading workspace permissions…</div>;
+  if (profile.isPending) return <PageLoading title="Team Management" description="Loading workspace permissions and teams" variant="teams" />;
   if (profile.isError) return <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to verify permissions: {(profile.error as Error).message}</div>;
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
@@ -117,7 +119,7 @@ export default function TeamManagementPage() {
       ].map(([label, value]) => <article key={label} className={panel}><p className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p><p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{value}</p></article>)}
     </section>
 
-    {teamsQuery.isPending ? <div className="rounded-2xl bg-gray-100 p-10 text-center text-sm text-gray-500 dark:bg-gray-900">Loading teams…</div> : teamsQuery.isError ? <div role="alert" className={panel}><p className="font-semibold text-red-600">Could not load teams</p><p className="mt-1 text-sm text-gray-500">{(teamsQuery.error as Error).message}</p><button onClick={() => teamsQuery.refetch()} className={`${button} mt-3 border border-gray-200 dark:border-gray-700`}>Try again</button></div> : <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+    {teamsQuery.isPending ? <PageLoading title="Teams" variant="list" /> : teamsQuery.isError ? <div role="alert" className={panel}><p className="font-semibold text-red-600">Could not load teams</p><p className="mt-1 text-sm text-gray-500">{(teamsQuery.error as Error).message}</p><button onClick={() => teamsQuery.refetch()} className={`${button} mt-3 border border-gray-200 dark:border-gray-700`}>Try again</button></div> : <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-gray-900 dark:text-white">Teams</h2><p className="mt-1 text-xs text-gray-500">{visibleTeams.length} shown · {teams.length} total</p></div><label className="flex items-center gap-2 text-xs text-gray-500"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />Show inactive</label></div>
         <input aria-label="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search teams…" className={`${field} mt-4`} />
