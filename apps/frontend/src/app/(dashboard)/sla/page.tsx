@@ -32,7 +32,7 @@ export default function SLASettingsPage() {
   const config = configQuery.data;
   return (
     <main className="mx-auto max-w-5xl space-y-6">
-      <header><p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Administration</p><h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Smart SLA settings</h1><p className="mt-2 text-sm text-gray-500">Configure business hours, regional calendars, holidays and response targets. SLA clocks accrue only during each team's working hours.</p></header>
+      <header><h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Smart SLA settings</h1><p className="mt-2 text-sm text-gray-500">Configure business hours, regional calendars, holidays and response targets. SLA clocks accrue only during each team&apos;s working hours.</p></header>
       {notice && <p role="status" className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm text-brand-800 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-200">{notice}</p>}
       {configQuery.isPending && <p className="text-sm text-gray-500">Loading SLA configuration…</p>}
       {configQuery.isError && <p role="alert" className="text-sm text-red-600">Unable to load SLA settings: {(configQuery.error as Error).message}</p>}
