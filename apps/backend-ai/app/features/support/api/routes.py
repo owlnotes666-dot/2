@@ -170,9 +170,10 @@ router = APIRouter(
 
 @router.get("/dashboard/overview", response_model=DashboardOverviewResponse)
 def get_support_dashboard(
+    query: Annotated[DashboardOverviewQuery, Depends()],
     current_user: SupportUser = Depends(get_current_support_user),
 ):
-    return get_support_dashboard_overview(current_user)
+    return get_support_dashboard_overview(current_user, query)
 
 
 @router.get(
