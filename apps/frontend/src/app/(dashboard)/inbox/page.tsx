@@ -5,6 +5,7 @@ import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from 
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { inboxService, slaService, Ticket, TicketDuplicateRelationship, TicketFilters, TicketPriority, TicketStatus, TicketSLASummary, SLAMonitoringStatus } from "@/features/support/api/inbox.service";
+import PageLoading from "@/shared/components/states/PageLoading";
 
 const statusLabels: Record<TicketStatus, string> = { open: "Open", in_progress: "In progress", pending: "Pending", resolved: "Resolved", closed: "Closed" };
 const priorityLabels: Record<TicketPriority, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
@@ -210,7 +211,7 @@ export default function InboxPage() {
           <button onClick={() => { setSelected([]); setBulkError(""); }} className="px-2 text-sm text-gray-500">Cancel</button>
           {bulkError && <p role="alert" className="w-full text-xs text-amber-700 dark:text-amber-300">{bulkError}</p>}
         </div>}
-        {ticketsQuery.isPending ? <div className="space-y-3 p-5">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800"/>)}</div>
+        {ticketsQuery.isPending ? <PageLoading title="Inbox" description="Loading your support tickets" variant="list" />
         : ticketsQuery.isError ? <div className="p-10 text-center"><p className="font-medium text-red-600">Could not load tickets</p><p className="mt-1 text-sm text-gray-500">{(ticketsQuery.error as Error).message}</p><button onClick={() => ticketsQuery.refetch()} className="mt-4 rounded-xl border border-gray-200 px-4 py-2 text-sm dark:border-gray-700">Try again</button></div>
         : data?.items.length ? <div className="divide-y divide-gray-100 dark:divide-gray-800">
           <div className="flex items-center gap-3 px-4 py-2 text-xs text-gray-500 sm:px-5"><input type="checkbox" aria-label="Select all tickets on this page" checked={allOnPageSelected} onChange={toggleAll}/><span>Select all on this page</span><span className="ml-auto">Sort: {filters.sort_by === "updated_at" ? "recently updated" : filters.sort_by === "created_at" ? "date created" : "ticket number"} ({filters.sort_order})</span></div>
