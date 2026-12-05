@@ -184,7 +184,7 @@ export default function AppSidebar() {
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-gray-200 bg-white px-4 pt-6 text-gray-900 transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 ${
+      className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-sidebar-border bg-sidebar px-4 pt-6 text-sidebar-foreground transition-all duration-300 ${
         expanded ? "w-72" : "w-[88px]"
       } ${isMobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
