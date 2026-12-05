@@ -17,7 +17,7 @@ export default function PageTransition({ children }: { children: ReactNode }) {
         duration: shouldReduceMotion ? 0 : 0.38,
         ease: [0.22, 1, 0.36, 1],
       }}
-      className="min-w-0 w-full"
+      className="page-transition-content min-w-0 w-full"
       style={{ willChange: shouldReduceMotion ? "auto" : "opacity, transform" }}
     >
       {children}
