@@ -90,11 +90,36 @@ function ActivityList({ items }: { items: DashboardActivity[] }) {
   </div>;
 }
 
+
+function DashboardModal({ title, onClose, children }: {
+  title: string; onClose: () => void; children: React.ReactNode;
+}) {
+  return <div
+    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+    role="presentation"
+    onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dashboard-modal-title"
+      className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+    >
+      <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+        <h2 id="dashboard-modal-title" className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white">Close ✕</button>
+      </header>
+      <div className="overflow-y-auto px-5 py-3">{children}</div>
+    </section>
+  </div>;
+}
+
 export default function DashboardClient() {
   const now = new Date();
   const [endDate, setEndDate] = useState(() => dateInputValue(now));
   const [startDate, setStartDate] = useState(() => dateInputValue(new Date(now.getTime() - 6 * 86400000)));
   const [timezone, setTimezone] = useState("Europe/Berlin");
+  const [activeModal, setActiveModal] = useState<"tickets" | "activity" | "notifications" | null>(null);
   const profileQuery = useQuery({ queryKey: ["support-profile"], queryFn: inboxService.getProfile });
   const query = useMemo(() => ({
     start_at: toStart(startDate, timezone),
@@ -199,19 +224,42 @@ export default function DashboardClient() {
         </table></div> : <p className="py-8 text-center text-sm text-gray-500">No team performance data available.</p>}
       </section>}
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <article className={panelClass}>
-          <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-gray-900 dark:text-white">Recent tickets</h2><p className="mt-1 text-xs text-gray-500">{isAdmin ? "Latest updated tickets across support" : "Your latest assigned tickets"}</p></div><Link href="/inbox" className="text-xs font-semibold text-brand-600">Open inbox →</Link></div>
-          {data.recent_tickets.length ? <div className="mt-4 divide-y divide-gray-100 dark:divide-gray-800">{data.recent_tickets.map((ticket) => <Link key={ticket.id} href={"/inbox/" + ticket.id} className="flex items-start justify-between gap-3 py-3 hover:bg-gray-50 dark:hover:bg-white/5"><div className="min-w-0"><p className="truncate text-sm font-medium text-gray-800 dark:text-gray-200">#{ticket.ticket_number} · {ticket.subject}</p><p className="mt-1 text-xs text-gray-500">{ticket.customer?.full_name ?? "Customer"} · {ticket.team?.name ?? "No team"}</p></div><span className="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[10px] font-medium capitalize text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.status.replace("_", " ")}</span></Link>)}</div> : <p className="py-8 text-center text-sm text-gray-500">No recent tickets.</p>}
-        </article>
-        <article className={panelClass}><div><h2 className="text-base font-semibold text-gray-900 dark:text-white">Recent activity</h2><p className="mt-1 text-xs text-gray-500">Latest updates on tickets in your workspace</p></div><ActivityList items={data.recent_activity} /></article>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <button type="button" onClick={() => setActiveModal("tickets")} className={panelClass + " text-left transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-500"}>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">Recent tickets</p>
+          <p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{data.recent_tickets.length}</p>
+          <p className="mt-1 text-xs text-gray-500">{isAdmin ? "Latest updated tickets across support" : "Your latest assigned tickets"}</p>
+          <span className="mt-4 inline-block text-xs font-semibold text-brand-600">View tickets →</span>
+        </button>
+        <button type="button" onClick={() => setActiveModal("activity")} className={panelClass + " text-left transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-500"}>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">Recent activity</p>
+          <p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{data.recent_activity.length}</p>
+          <p className="mt-1 text-xs text-gray-500">Latest updates on tickets in your workspace</p>
+          <span className="mt-4 inline-block text-xs font-semibold text-brand-600">View activity →</span>
+        </button>
+        <button type="button" onClick={() => setActiveModal("notifications")} className={panelClass + " text-left transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand-500"}>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">Notifications</p>
+          <p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{notificationsQuery.data?.unread_count ?? 0}</p>
+          <p className="mt-1 text-xs text-gray-500">Unread notifications</p>
+          <span className="mt-4 inline-block text-xs font-semibold text-brand-600">View notifications →</span>
+        </button>
       </section>
 
-      <section className={panelClass}>
-        <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-gray-900 dark:text-white">Notifications</h2><p className="mt-1 text-xs text-gray-500">{notificationsQuery.data?.unread_count ?? 0} unread</p></div><Link href="/inbox" className="text-xs font-semibold text-brand-600">Go to inbox →</Link></div>
-        {notificationsQuery.isError && <p className="mt-3 text-xs text-amber-600">Notifications could not be loaded.</p>}
-        {notificationsQuery.data?.items.length ? <div className="mt-3 divide-y divide-gray-100 dark:divide-gray-800">{notificationsQuery.data.items.map((item) => <div key={item.id} className="flex items-start gap-3 py-3"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.is_read ? "bg-gray-300" : "bg-brand-500")} /><div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-800 dark:text-gray-200">{item.title}</p><p className="mt-1 text-xs text-gray-500">{item.body}</p></div><time className="shrink-0 text-[11px] text-gray-400">{new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(new Date(item.created_at))}</time></div>)}</div> : <p className="py-6 text-center text-sm text-gray-500">No recent notifications.</p>}
-      </section>
+      {activeModal === "tickets" && <DashboardModal title="Recent tickets" onClose={() => setActiveModal(null)}>
+        <div className="mb-3 flex justify-end"><Link href="/inbox" className="text-xs font-semibold text-brand-600">Open inbox →</Link></div>
+        {data.recent_tickets.length ? <div className="divide-y divide-gray-100 dark:divide-gray-800">{data.recent_tickets.map((ticket) => <Link key={ticket.id} href={"/inbox/" + ticket.id} className="flex items-start justify-between gap-3 py-3 hover:bg-gray-50 dark:hover:bg-white/5"><div className="min-w-0"><p className="truncate text-sm font-medium text-gray-800 dark:text-gray-200">#{ticket.ticket_number} · {ticket.subject}</p><p className="mt-1 text-xs text-gray-500">{ticket.customer?.full_name ?? "Customer"} · {ticket.team?.name ?? "No team"}</p></div><span className="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[10px] font-medium capitalize text-gray-600 dark:bg-gray-800 dark:text-gray-300">{ticket.status.replace("_", " ")}</span></Link>)}</div> : <p className="py-8 text-center text-sm text-gray-500">No recent tickets.</p>}
+      </DashboardModal>}
+
+      {activeModal === "activity" && <DashboardModal title="Recent activity" onClose={() => setActiveModal(null)}>
+        <ActivityList items={data.recent_activity} />
+      </DashboardModal>}
+
+      {activeModal === "notifications" && <DashboardModal title="Notifications" onClose={() => setActiveModal(null)}>
+        <div className="mb-3 flex items-center justify-between gap-3"><p className="text-xs text-gray-500">{notificationsQuery.data?.unread_count ?? 0} unread</p><Link href="/inbox" className="text-xs font-semibold text-brand-600">Go to inbox →</Link></div>
+        {notificationsQuery.isPending && <p className="py-6 text-center text-sm text-gray-500">Loading notifications…</p>}
+        {notificationsQuery.isError && <p role="alert" className="py-6 text-center text-sm text-amber-600">Notifications could not be loaded.</p>}
+        {notificationsQuery.data?.items.length ? <div className="divide-y divide-gray-100 dark:divide-gray-800">{notificationsQuery.data.items.map((item) => <div key={item.id} className="flex items-start gap-3 py-3"><span className={"mt-1 h-2 w-2 shrink-0 rounded-full " + (item.is_read ? "bg-gray-300" : "bg-brand-500")} /><div className="min-w-0 flex-1"><p className="text-sm font-medium text-gray-800 dark:text-gray-200">{item.title}</p><p className="mt-1 text-xs text-gray-500">{item.body}</p></div><time className="shrink-0 text-[11px] text-gray-400">{new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(new Date(item.created_at))}</time></div>)}</div> : !notificationsQuery.isPending && !notificationsQuery.isError ? <p className="py-6 text-center text-sm text-gray-500">No recent notifications.</p> : null}
+      </DashboardModal>}
     </>}
   </main>;
 }
