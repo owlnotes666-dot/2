@@ -81,7 +81,7 @@ export default function AuthLayout({
                   text="ShZ Coding"
                   delay={90}
                   repeat={false}
-                  className="text-xl font-bold tracking-tight text-white mr-9"
+                  className="text-xl font-bold tracking-tight text-white"
                 />
               </div>
             </div>
