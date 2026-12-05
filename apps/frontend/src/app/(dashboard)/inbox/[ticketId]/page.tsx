@@ -253,7 +253,7 @@ export default function TicketDetailsPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
         <section className={`${panelClass} flex min-h-[650px] flex-col`}>
-          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800"><div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Conversation</h2><p className="mt-1 text-xs text-gray-500">{ticket.messages.length} messages</p></div><span className="text-xs text-gray-400">Oldest first</span></div>
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800"><div><h2 className="text-sm font-semibold text-gray-900 dark:text-white">Conversation</h2><p className="mt-1 text-xs text-gray-500">{ticket.messages.length} messages</p></div></div>
           <div className="flex-1 space-y-4 p-4 sm:p-6">
             {ticket.messages.map((item) => {
               const isCustomer = item.sender_type === "customer";
