@@ -32,6 +32,8 @@ from app.features.support.schemas.performance_intelligence import (
 from app.features.support.services.performance_intelligence_service import (
     get_support_performance_intelligence,
 )
+from app.features.support.schemas.performance_insights import SupportPerformanceInsightsResponse
+from app.features.support.services.performance_insights_service import get_support_performance_insights
 
 from app.features.support.schemas.sla import (
     BusinessCalendarResponse,
