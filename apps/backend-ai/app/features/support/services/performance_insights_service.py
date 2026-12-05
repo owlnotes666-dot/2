@@ -169,8 +169,24 @@ async def get_support_performance_insights(
                     max_tokens=450,
                     temperature=0.2,
                 )
-                summary = (response.content or "").strip()[:3000] or summary
-                model = response.model
+                candidate = (response.content or "").strip()[:3000]
+                # Some providers may return a prematurely truncated completion.
+                # Never expose a fragment as an executive summary.
+                if len(candidate) >= 100 and candidate[-1:] in ".!?":
+                    summary = candidate
+                    model = response.model
+                else:
+                    logger.warning("AI provider returned an incomplete performance summary; using deterministic fallback.")
+                    summary = (
+                        f"Observed {evidence['tickets_observed']} tickets in the selected period. "
+                        f"{len(topics)} ticket categories showed activity, including "
+                        f"{sum(1 for item in topics if item.signal in ('new', 'growing', 'spiking'))} "
+                        "new or growing categories. "
+                        f"{len(capacity)} teams have workload indicators available, and "
+                        f"{len(anomalies)} volume anomalies were detected. "
+                        "These are descriptive signals based on a limited operational sample; "
+                        "review the category and team details before making staffing decisions."
+                    )
             except (ProviderConfigurationError, ProviderError):
                 logger.warning("AI provider unavailable for performance insight summary.", exc_info=True)
                 summary = (
