@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
+import MotionReveal from "@/shared/components/motion/MotionReveal";
 import {
   performanceIntelligenceService,
   PerformanceIntelligenceQuery,
@@ -39,7 +40,7 @@ function minutes(value: number) {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 function Metric({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return <article className={panel}><p className="text-sm text-gray-500">{label}</p><p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{value}</p>{note && <p className="mt-2 text-xs leading-5 text-gray-500">{note}</p>}</article>;
+  return <MotionReveal className={panel + " transition-shadow duration-300 hover:shadow-md"}><p className="text-sm text-gray-500">{label}</p><p className="mt-3 text-3xl font-semibold text-gray-900 dark:text-white">{value}</p>{note && <p className="mt-2 text-xs leading-5 text-gray-500">{note}</p>}</MotionReveal>;
 }
 
 export default function PerformanceIntelligencePage() {
