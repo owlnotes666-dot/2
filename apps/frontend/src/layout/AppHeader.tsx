@@ -24,7 +24,7 @@ export default function AppHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur dark:border-border dark:bg-card/95">
       <div className="flex h-[72px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <button
@@ -32,7 +32,7 @@ export default function AppHeader() {
             onClick={handleToggle}
             aria-label={isMobileOpen ? "Close navigation" : "Toggle navigation"}
             aria-expanded={isMobileOpen}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:bg-accent hover:text-accent-foreground dark:border-border dark:text-muted-foreground dark:hover:bg-accent/70"
           >
             {isMobileOpen ? (
               <svg

@@ -16,9 +16,9 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
+    <div className="relative z-1 bg-background p-6 text-foreground sm:p-0">
       <ThemeProvider>
-        <div className="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900 sm:p-0">
+        <div className="relative flex h-screen w-full flex-col justify-center bg-background text-foreground lg:flex-row sm:p-0">
           {children}
           <div className="items-center hidden w-full h-full lg:w-1/2 bg-brand-950 dark:bg-white/5 lg:grid">
             <div className="relative flex items-center justify-center z-1">
@@ -47,7 +47,7 @@ export default function AuthLayout({
                   }}
                   whileHover={{
                     scale: 1.06,
-                    filter: "drop-shadow(0 0 12px rgba(82, 106, 142, 0.3))",
+                    filter: "drop-shadow(0 0 12px rgba(99, 102, 241, 0.32))",
                     transition: { type: "spring", stiffness: 300, damping: 15 },
                   }}
                   whileTap={{ scale: 0.96 }}
@@ -81,7 +81,7 @@ export default function AuthLayout({
                   text="ShZ Coding"
                   delay={90}
                   repeat={false}
-                  className="text-xl font-bold tracking-tight text-white mr-9"
+                  className="text-xl font-bold tracking-tight text-white"
                 />
               </div>
             </div>

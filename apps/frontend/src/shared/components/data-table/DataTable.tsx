@@ -73,7 +73,7 @@ export function DataTable<TData extends object>({
   const pagination = table.getState().pagination;
 
   return (
-    <div className="overflow-hidden bg-white border border-gray-200 rounded-xl dark:border-gray-800 dark:bg-gray-900">
+    <div className="overflow-hidden bg-card border border-border rounded-xl dark:border-border dark:bg-card">
       <DataTableSearch
         value={globalFilter}
         onChange={handleGlobalFilterChange}
@@ -82,7 +82,7 @@ export function DataTable<TData extends object>({
 
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-225">
-          <thead className="bg-gray-50 dark:bg-gray-800/50">
+          <thead className="bg-muted/80 dark:bg-muted/70">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
@@ -116,11 +116,11 @@ export function DataTable<TData extends object>({
             ))}
           </thead>
 
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+          <tbody className="divide-y divide-border dark:divide-border">
             {table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
-                className="transition-colors hover:bg-gray-50 dark:hover:bg-white/4"
+                className="transition-colors hover:bg-accent/60 dark:hover:bg-accent/50"
               >
                 {row.getVisibleCells().map((cell) => (
                   <td
