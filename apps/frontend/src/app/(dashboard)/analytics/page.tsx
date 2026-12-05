@@ -141,7 +141,7 @@ export default function AnalyticsDashboardPage() {
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Administration</p><h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Support analytics</h1><p className="mt-2 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Ticket volume, response performance and SLA outcomes across your support operation.</p></div>
+      <div><h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Support analytics</h1><p className="mt-2 max-w-2xl text-sm text-gray-500 dark:text-gray-400">Ticket volume, response performance and SLA outcomes across your support operation.</p></div>
       <button type="button" onClick={() => data && downloadCsv(data)} disabled={!data} className="h-10 rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Export daily CSV</button>
     </header>
 

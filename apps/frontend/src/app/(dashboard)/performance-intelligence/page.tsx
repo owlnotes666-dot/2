@@ -79,7 +79,6 @@ export default function PerformanceIntelligencePage() {
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
     <header>
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Administration · AI-8.3</p>
       <h1 className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">Performance intelligence</h1>
       <p className="mt-2 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Operational patterns, ticket-volume outlook and response bottlenecks. Recommendations are advisory only; no tickets are reassigned or reprioritized automatically.</p>
     </header>
