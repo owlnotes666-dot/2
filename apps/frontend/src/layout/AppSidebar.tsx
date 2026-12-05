@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { useSidebar } from "@/context/SidebarContext";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
@@ -15,6 +16,41 @@ const navigation = [
   { label: "Analytics", href: "/analytics", icon: "grid", available: true },
   { label: "Performance Intelligence", href: "/performance-intelligence", icon: "grid", available: true },
 ] as const;
+
+function SupportLogo({ expanded }: { expanded: boolean }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[15px] bg-gradient-to-br from-brand-500 via-brand-600 to-indigo-700 text-white shadow-md shadow-brand-600/20"
+      animate={reduceMotion ? undefined : { scale: expanded ? 1 : 0.96, borderRadius: expanded ? 15 : 13 }}
+      transition={{ type: "spring", stiffness: 360, damping: 24 }}
+    >
+      <motion.svg
+        width="25" height="25" viewBox="0 0 24 24" fill="none"
+        initial={false}
+        animate={reduceMotion ? undefined : { rotate: expanded ? 0 : -5 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      >
+        <path d="M20 11.2a7.7 7.7 0 0 1-8 7.3 8.8 8.8 0 0 1-3.5-.7L4 19l1.2-3.5A7 7 0 0 1 4 11.2 7.7 7.7 0 0 1 12 4a7.7 7.7 0 0 1 8 7.2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <motion.path
+          d="m8.7 11.7 2.1 2.1 4.5-4.6"
+          stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
+          initial={false}
+          animate={reduceMotion ? undefined : { pathLength: expanded ? 1 : 0.88, opacity: 1 }}
+          transition={{ duration: 0.28, ease: "easeInOut" }}
+        />
+      </motion.svg>
+      <motion.span
+        className="absolute right-[7px] top-[6px] h-1.5 w-1.5 rounded-full bg-white"
+        initial={false}
+        animate={reduceMotion ? undefined : { scale: expanded ? 1 : 0.72, opacity: expanded ? 1 : 0.8 }}
+        transition={{ duration: 0.22 }}
+      />
+    </motion.span>
+  );
+}
 
 function NavigationIcon({ name }: { name: string }) {
   const common = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -38,11 +74,8 @@ export default function AppSidebar() {
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <Link href="/" className={`mb-9 flex h-12 items-center gap-3 px-2 ${expanded ? "" : "justify-center"}`}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v14H4z" /><path d="M4 9h16M8 5v4m8-4v4" /><path d="m8 14 2 2 5-5" /></svg>
-        </span>
-        {expanded && <span className="text-base font-semibold tracking-tight text-gray-900 dark:text-white">Support Desk</span>}
+      <Link href="/" aria-label="Go to dashboard" title="Dashboard" className={`mb-9 flex h-12 items-center px-2 ${expanded ? "justify-start" : "justify-center"}`}>
+        <SupportLogo expanded={expanded} />
       </Link>
 
       {expanded && <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">Workspace</p>}
