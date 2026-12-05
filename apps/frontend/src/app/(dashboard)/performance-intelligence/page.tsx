@@ -5,6 +5,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
 import MotionReveal from "@/shared/components/motion/MotionReveal";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 import {
   performanceIntelligenceService,
   PerformanceIntelligenceQuery,
@@ -108,7 +110,7 @@ export default function PerformanceIntelligencePage() {
       {!validRange && <p role="alert" className="mt-3 text-xs text-red-600">Start date must be on or before end date.</p>}
     </section>
 
-    {result.isPending && <p className="text-sm text-gray-500">Loading performance intelligence…</p>}
+    {result.isPending && <PageLoading title="Performance Intelligence" description="Loading performance metrics and insights" variant="performance" />}
     {result.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load intelligence: {(result.error as Error).message}</p>}
     {data && <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -143,7 +145,7 @@ export default function PerformanceIntelligencePage() {
         <p className="mt-1 text-xs text-gray-500">Teams and agents with at least two tickets that received a public first response.</p>
         {data.response_bottlenecks.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-gray-500"><tr><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Agent</th><th className="pb-3 pr-4 font-medium">Tickets</th><th className="pb-3 font-medium">Avg. first response</th></tr></thead><tbody>{data.response_bottlenecks.map((item) => <tr key={`${item.team_id}-${item.agent_id}`} className="border-t border-gray-100 text-gray-700 dark:border-gray-800 dark:text-gray-300"><td className="py-3 pr-4">{item.team_name ?? "Unassigned team"}</td><td className="py-3 pr-4">{item.agent_name ?? "Unassigned agent"}</td><td className="py-3 pr-4">{item.tickets_with_response}</td><td className="py-3 font-semibold">{minutes(item.average_first_response_minutes)}</td></tr>)}</tbody></table></div> : <p className="py-10 text-center text-sm text-gray-500">No response bottleneck groups meet the minimum sample size for this period.</p>}
       </section>
-      {insightsQuery.isPending && <p className="text-sm text-gray-500">Preparing AI performance insights…</p>}
+      {insightsQuery.isPending && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"><div className="mb-4 h-4 w-48 animate-pulse rounded bg-gray-200 dark:bg-gray-800" /><div className="space-y-3"><div className="h-3 w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" /><div className="h-3 w-5/6 animate-pulse rounded bg-gray-100 dark:bg-gray-800" /><div className="h-3 w-2/3 animate-pulse rounded bg-gray-100 dark:bg-gray-800" /></div></div>}
       {insightsQuery.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load AI insights: {(insightsQuery.error as Error).message}</p>}
       {insights && <>
         <section className={panel}>
