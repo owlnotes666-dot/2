@@ -22,7 +22,8 @@ from app.features.notifications.service import (
 
 from app.features.support.schemas.dashboard import DashboardOverviewQuery, DashboardOverviewResponse
 from app.features.support.services.dashboard_service import get_support_dashboard_overview
-\nfrom app.features.support.schemas.analytics import (
+
+from app.features.support.schemas.analytics import (
     SupportAnalyticsQuery,
     SupportAnalyticsResponse,
 )
