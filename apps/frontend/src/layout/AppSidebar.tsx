@@ -38,8 +38,8 @@ function SupportLogo({ expanded }: { expanded: boolean }) {
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 40 32"
-        width={expanded ? 60 : 40}
-        height={expanded ? 48 : 32}
+        width={expanded ? 66 : 44}
+        height={expanded ? 53 : 35}
         fill="#808184"
         initial={false}
         animate={reduceMotion ? undefined : { scale: expanded ? 1.04 : 1 }}
