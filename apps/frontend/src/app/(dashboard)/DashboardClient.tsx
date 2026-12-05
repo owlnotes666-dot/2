@@ -8,6 +8,8 @@ import { dashboardService } from "@/features/support/api/dashboard.service";
 import type { DashboardActivity, DashboardOverview } from "@/features/support/api/dashboard.service";
 import { performanceIntelligenceService } from "@/features/support/api/performance-intelligence.service";
 import MotionReveal from "@/shared/components/motion/MotionReveal";
+import PageLoading from "@/shared/components/states/PageLoading";
+
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -170,7 +172,7 @@ export default function DashboardClient() {
       {!validRange && <p role="alert" className="mt-3 text-xs text-red-600">Start date must be on or before end date.</p>}
     </section>
 
-    {(profileQuery.isPending || overviewQuery.isPending) && <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900">Loading your dashboard…</div>}
+    {(profileQuery.isPending || overviewQuery.isPending) && <PageLoading title="Support Dashboard" description="Loading workspace overview and metrics" variant="dashboard" />}
     {(profileQuery.isError || overviewQuery.isError) && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">Unable to load dashboard data: {((overviewQuery.error || profileQuery.error) as Error)?.message}</div>}
 
     {data && <>
