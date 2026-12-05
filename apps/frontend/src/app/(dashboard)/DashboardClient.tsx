@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { inboxService } from "@/features/support/api/inbox.service";
-import { dashboardService, DashboardActivity, DashboardOverview } from "@/features/support/api/dashboard.service";
+import { dashboardService } from "@/features/support/api/dashboard.service";
+import type { DashboardActivity, DashboardOverview } from "@/features/support/api/dashboard.service";
 
 const panelClass = "rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900";
 const inputClass = "h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -153,7 +154,7 @@ export default function DashboardClient() {
       </section>}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="SLA breached" value={data.sla?.breached_tickets ?? 0} detail={isAdmin ? "Current operation-wide SLA snapshot" : data.sla?.truncated ? "Partial sample: 1,000 active tickets" : "Across " + (data.sla?.sample_size ?? 0) + " assigned active tickets"} href="/inbox" tone={data.sla?.breached_tickets ? "danger" : "default"} />
+        <MetricCard label="SLA breached" value={data.sla?.breached_tickets ?? 0} detail={isAdmin ? "Current operation-wide SLA snapshot" : data.sla?.truncated ? "Partial sample: first 200 active tickets" : "Across " + (data.sla?.sample_size ?? 0) + " assigned active tickets"} href="/inbox" tone={data.sla?.breached_tickets ? "danger" : "default"} />
         <MetricCard label="SLA at risk" value={data.sla?.at_risk_tickets ?? 0} detail="Tickets approaching their SLA deadline" href="/inbox" tone={data.sla?.at_risk_tickets ? "warning" : "default"} />
         {isAdmin ? <>
           <MetricCard label="First response SLA" value={formatPercent(data.sla?.first_response_compliance_percent)} detail="Overall completed SLA compliance" href="/analytics" />
