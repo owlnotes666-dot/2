@@ -1,3 +1,4 @@
+import json
 import logging
 from statistics import median
 
@@ -159,7 +160,7 @@ async def get_support_performance_insights(
                                 "All recommendations are advisory; never claim an action was taken."
                             ),
                         ),
-                        ProviderMessage(role="user", content=str(evidence)),
+                        ProviderMessage(role="user", content=json.dumps(evidence, ensure_ascii=False)),
                     ],
                     model=settings.ai_model,
                     max_tokens=450,
