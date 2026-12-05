@@ -258,12 +258,6 @@ export default function AppSidebar() {
       </nav>
 
 
-      {expanded && (
-        <div className="mt-auto mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800/50">
-          <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Your support workspace</p>
-          <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">Your team inbox and customer conversations will live here.</p>
-        </div>
-      )}
     </aside>
   );
 }
