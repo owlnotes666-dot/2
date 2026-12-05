@@ -20,7 +20,7 @@ from app.features.notifications.service import (
     mark_notification_read,
 )
 
-from app.features.support.schemas.analytics import (
+from app.features.support.schemas.dashboard import DashboardOverviewResponse\nfrom app.features.support.services.dashboard_service import get_support_dashboard_overview\n\nfrom app.features.support.schemas.analytics import (
     SupportAnalyticsQuery,
     SupportAnalyticsResponse,
 )
