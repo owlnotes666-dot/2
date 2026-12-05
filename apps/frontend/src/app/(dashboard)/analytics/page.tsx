@@ -13,11 +13,19 @@ function dateInputValue(date: Date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
 }
-function toStart(value: string) { return new Date(`${value}T00:00:00`).toISOString(); }
-function toEndExclusive(value: string) {
-  const date = new Date(`${value}T00:00:00`);
-  date.setDate(date.getDate() + 1);
-  return date.toISOString();
+function toStart(value: string, timezone: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const target = Date.UTC(year, month - 1, day);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(target));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute), Number(values.second));
+  return new Date(target - (represented - target)).toISOString();
+}
+function toEndExclusive(value: string, timezone: string) {
+  return toStart(shiftDate(value, 1), timezone);
 }
 function shiftDate(value: string, days: number) {
   const date = new Date(`${value}T00:00:00`);
@@ -89,8 +97,8 @@ export default function AnalyticsDashboardPage() {
   const agents = useMemo(() => teams.flatMap((team) => team.members.map((member) => ({ ...member, teamName: team.name }))).filter((member, index, all) => all.findIndex((candidate) => candidate.id === member.id) === index), [teams]);
 
   const query = useMemo<SupportAnalyticsQuery>(() => ({
-    start_at: toStart(startDate),
-    end_at: toEndExclusive(endDate),
+    start_at: toStart(startDate, timezone),
+    end_at: toEndExclusive(endDate, timezone),
     timezone,
     ...(teamId ? { team_id: teamId } : {}),
     ...(agentId ? { agent_id: agentId } : {}),
@@ -107,8 +115,8 @@ export default function AnalyticsDashboardPage() {
   const durationDays = Math.max(1, Math.round((new Date(toEndExclusive(endDate)).getTime() - new Date(toStart(startDate)).getTime()) / 86400_000));
   const previousQuery = useMemo<SupportAnalyticsQuery>(() => ({
     ...query,
-    start_at: toStart(shiftDate(startDate, -durationDays)),
-    end_at: toStart(startDate),
+    start_at: toStart(shiftDate(startDate, -durationDays), timezone),
+    end_at: toStart(startDate, timezone),
   }), [query, startDate, durationDays]);
   const previousOverviewQuery = useQuery({
     queryKey: ["support-analytics-previous", previousQuery],
@@ -128,7 +136,7 @@ export default function AnalyticsDashboardPage() {
 
   const data = overviewQuery.data;
   const previous = previousOverviewQuery.data;
-  const createdChange = previous ? data!.tickets.created - previous.tickets.created : null;
+  const createdChange = previous && data ? data.tickets.created - previous.tickets.created : null;
   const changeLabel = createdChange === null ? "Comparing with previous period…" : createdChange > 0 ? `+${createdChange} vs previous period` : createdChange < 0 ? `${createdChange} vs previous period` : "No change vs previous period";
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6">
