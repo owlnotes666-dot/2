@@ -41,8 +41,8 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
   if (loading) return <PortalLoading fullScreen message="Opening your support space" />;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+    <div className="min-h-screen bg-muted text-gray-900 dark:bg-background dark:text-gray-100">
+      <header className="border-b border-border bg-card dark:border-border dark:bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link href="/portal" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white">S</span>
@@ -52,7 +52,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
             <NotificationsBell scope="customer" compact ticketHref={(id) => `/portal/tickets/${id}`} />
             <ThemeToggleButton isDark={isDark} onToggle={toggleTheme} />
             <span className="hidden text-sm text-gray-600 dark:text-gray-300 sm:block">{profile?.full_name}</span>
-            <button onClick={signOut} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/5">Sign out</button>
+            <button onClick={signOut} className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted dark:border-border dark:hover:bg-card/5">Sign out</button>
           </div>
         </div>
       </header>
@@ -60,7 +60,7 @@ export default function CustomerPortalShell({ children }: { children: React.Reac
         <nav aria-label="Customer navigation" className="mb-6 flex gap-2">
           {navItems.map((item) => {
             const active = item.href === "/portal" ? pathname === item.href : pathname.startsWith(item.href);
-            return <Link key={item.href} href={item.href} className={`rounded-xl px-4 py-2 text-sm font-medium transition ${active ? "bg-brand-600 text-white" : "text-gray-600 hover:bg-white dark:text-gray-300 dark:hover:bg-gray-900"}`}>{item.label}</Link>;
+            return <Link key={item.href} href={item.href} className={`rounded-xl px-4 py-2 text-sm font-medium transition ${active ? "bg-brand-600 text-white" : "text-gray-600 hover:bg-card dark:text-gray-300 dark:hover:bg-gray-900"}`}>{item.label}</Link>;
           })}
         </nav>
         <main>{children}</main>
